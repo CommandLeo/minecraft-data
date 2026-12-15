@@ -289,6 +289,7 @@ export default {
     Fire: "Fire",
     Food: "Food",
     Fuel: "Fuel",
+    Generation: "Generation",
     Identity: "Identity",
     Interaction: "Interaction",
     Lighting: "Lighting",

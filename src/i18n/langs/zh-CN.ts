@@ -290,6 +290,7 @@ export default {
     Fire: "火焰",
     Food: "食物",
     Fuel: "燃料",
+    Generation: "世界生成",
     Identity: "标识",
     Interaction: "交互",
     Lighting: "光照",
@@ -507,6 +508,16 @@ export default {
         description: "方块自身的物品形态是否只有使用精准采集工具才掉落。",
       },
       existsAsItem: { label: "有对应物品", description: "方块是否有直接对应的 BlockItem。" },
+      generatesNaturally: {
+        label: "自然生成",
+        description:
+          "该方块是否出现在世界生成数据、结构模板、处理器输出或生成相关类代码中；不代表可以通过生存模式获取。",
+      },
+      generatesInStructures: {
+        label: "结构内生成",
+        description:
+          "该方块是否出现在结构模板调色板、拼图 final_state 或处理器列表输出中；总是 generatesNaturally 的子集。",
+      },
       fenceAttachable: { label: "可连接栅栏", description: "栅栏能否连接到该状态；布尔值或条件映射。" },
       wallAttachable: { label: "可连接墙", description: "墙能否连接到该状态；布尔值或条件映射。" },
       paneAttachable: {
@@ -584,11 +595,20 @@ export default {
       baseArmor: { label: "基础盔甲值", description: "实体的基础盔甲值。" },
       baseAttackDamage: { label: "基础攻击伤害", description: "实体的基础攻击伤害。" },
       baseAttackKnockback: { label: "基础攻击击退", description: "实体的基础攻击击退强度。" },
+      baseKnockbackResistance: { label: "基础击退抗性", description: "实体的基础击退抗性比例，0 到 1。" },
       xpDrop: {
         label: "经验掉落",
         description: "基础经验掉落；数字、由精确值组成的数值集合与 [最小值, 最大值] 区间，或条件映射。",
       },
       stepHeight: { label: "台阶高度", description: "实体能够迈上的最大高度。" },
+      baseMovementSpeed: { label: "基础移动速度", description: "实体的基础移动速度属性；0.1 为玩家步行速度。" },
+      baseFollowRange: { label: "基础跟随范围", description: "实体的基础跟随范围，单位为方块；用于侦测和追踪目标。" },
+      baseJumpStrength: { label: "基础跳跃强度", description: "实体的基础跳跃强度属性；0.42 为默认跳跃强度。" },
+      baseFlyingSpeed: { label: "基础飞行速度", description: "实体的基础飞行速度属性。" },
+      baseSafeFallDistance: {
+        label: "基础安全摔落距离",
+        description: "开始受到摔落伤害前的基础安全摔落距离，单位为方块。",
+      },
       ridesInBoats: { label: "可乘船", description: "实体能否乘坐船；布尔值或条件映射。" },
       rideable: { label: "可骑乘", description: "实体能否被骑乘；布尔值或条件映射。" },
       saddleable: { label: "可上鞍", description: "实体能否被上鞍；布尔值或条件映射。" },

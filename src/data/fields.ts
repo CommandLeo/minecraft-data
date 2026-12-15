@@ -267,6 +267,18 @@ const BLOCK_FIELDS = {
     description:
       "ANDed clauses of ORed neighbour terms; a term names an optional `relation`, a `predicate` such as `solid`, `tag=x` or `light>=8`, and `negated` when it must not hold. `[]` means no restriction, `null` means the source could not be summarized.",
   },
+  generatesNaturally: {
+    group: "Generation",
+    aliases: ["naturalGeneration"],
+    description:
+      "Whether the block appears in world generation data, structure templates, processor outputs or generation-related class code. This does not mean the block is obtainable in survival.",
+  },
+  generatesInStructures: {
+    group: "Generation",
+    aliases: ["structureGeneration"],
+    description:
+      "Whether the block appears in structure template palettes, jigsaw final states or processor list outputs. Always a subset of generatesNaturally.",
+  },
   conductsRedstone: {
     group: "Redstone",
     aliases: ["conductive"],
@@ -509,6 +521,11 @@ const ENTITY_FIELDS = {
     aliases: ["baseKnockback", "attackKnockback"],
     description: "Base attack knockback strength.",
   },
+  baseKnockbackResistance: {
+    group: "Combat",
+    aliases: ["knockbackResistance"],
+    description: "Base knockback resistance fraction, from 0 to 1.",
+  },
   xpDrop: {
     group: "Drops",
     aliases: ["experienceDrop", "xp"],
@@ -516,6 +533,31 @@ const ENTITY_FIELDS = {
       "Base experience dropped; a number, a numeric set of exact values and [min, max] intervals, or a condition map.",
   },
   stepHeight: { group: "Movement", description: "Maximum height the entity can step up." },
+  baseMovementSpeed: {
+    group: "Movement",
+    aliases: ["movementSpeed"],
+    description: "Base movement speed attribute; 0.1 is the player's walking speed.",
+  },
+  baseFollowRange: {
+    group: "Movement",
+    aliases: ["followRange"],
+    description: "Base follow range in blocks, used for detection and following targets.",
+  },
+  baseJumpStrength: {
+    group: "Movement",
+    aliases: ["jumpStrength"],
+    description: "Base jump strength attribute; 0.42 is the default jump strength.",
+  },
+  baseFlyingSpeed: {
+    group: "Movement",
+    aliases: ["flyingSpeed"],
+    description: "Base flying speed attribute.",
+  },
+  baseSafeFallDistance: {
+    group: "Movement",
+    aliases: ["safeFallDistance"],
+    description: "Base safe fall distance in blocks before fall damage applies.",
+  },
   ridesInBoats: {
     group: "Movement",
     aliases: ["canRideBoat", "boatable"],
