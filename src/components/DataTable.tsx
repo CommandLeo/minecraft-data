@@ -57,7 +57,7 @@ function resolveHeaderMode(): HeaderMode {
 }
 
 const headerMode = resolveHeaderMode();
-const EMPTY_EMOJI_SETS = { blocks: {}, items: {} };
+const EMPTY_EMOJI_SETS = { blocks: {}, items: {}, entities: {} };
 
 function fallbackColumnWidths(fields: FieldInfo[]): number[] {
   return fields.map(field =>

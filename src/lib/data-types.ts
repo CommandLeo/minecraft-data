@@ -17,8 +17,15 @@ export interface FieldInfo extends FieldMeta {
   nullable: boolean;
   /** Position in the dataset's default columns; undefined when hidden by default. */
   defaultOrder?: number;
-  /** Show a block emoji slot in this field's cells, even for blocks without an emoji. */
+  /** Show an emoji slot in this field's cells, even for entries without an emoji. */
   emoji?: boolean;
+}
+
+/** Emoji image URLs by id for every generated set. */
+export interface EmojiSets {
+  blocks: Record<string, string>;
+  items: Record<string, string>;
+  entities: Record<string, string>;
 }
 
 export interface Row {
@@ -61,10 +68,10 @@ export interface Dataset {
   fields: FieldInfo[];
   facets: Map<string, Facet>;
   mapColors: Record<string, string>;
-  /** Block id to emoji image URL. */
+  /** Entry id to emoji image URL for the dataset's own set. */
   emojis: Record<string, string>;
-  /** Both emoji sets, for decorations that need the other one than the dataset's own. */
-  emojiSets?: { blocks: Record<string, string>; items: Record<string, string> };
+  /** Every emoji set, for decorations that need another one than the dataset's own. */
+  emojiSets?: EmojiSets;
   /** Every block tag and the blocks that carry it. */
   tagBlocks: Map<string, FamilyMember[]>;
 }

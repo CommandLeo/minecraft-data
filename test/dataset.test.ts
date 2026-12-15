@@ -3,7 +3,11 @@ import { expect, test, vi } from "vitest";
 import { loadDataset } from "#lib/dataset.ts";
 
 test("the dataset cache keeps only a few versions", async () => {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ version: "test", fields: [], rows: [] })));
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+    String(input).includes("/data/")
+      ? new Response(JSON.stringify({ version: "test", fields: [], rows: [] }))
+      : new Response("not found", { status: 404 }),
+  );
   vi.stubGlobal("fetch", fetchMock);
 
   for (const version of ["v1", "v2", "v3", "v4", "v5"]) {
@@ -12,7 +16,8 @@ test("the dataset cache keeps only a few versions", async () => {
   // v1 is the oldest and has been evicted.
   await loadDataset("v1", "entities", "v1/entities.json");
 
-  expect(fetchMock).toHaveBeenCalledTimes(6);
+  const dataRequests = fetchMock.mock.calls.filter(([input]) => String(input).includes("/data/"));
+  expect(dataRequests).toHaveLength(6);
   vi.unstubAllGlobals();
 });
 

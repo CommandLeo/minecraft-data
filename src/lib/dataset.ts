@@ -1,7 +1,7 @@
 import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "#data/fields.ts";
 import { t } from "#i18n/core.ts";
 
-import type { Dataset, FieldInfo, Row } from "./data-types.ts";
+import type { Dataset, EmojiSets, FieldInfo, Row } from "./data-types.ts";
 import { facetLeaves } from "./facets.ts";
 import type { ValueKind } from "./query/types.ts";
 import { indexBlockTags } from "./tags.ts";
@@ -45,28 +45,43 @@ const EMOJI_BASE = `${BASE}emojis/`;
 const manifestCache: { promise: Promise<Manifest> | null } = { promise: null };
 const DATASET_CACHE_LIMIT = 4;
 const datasetCache = new Map<string, Promise<Dataset>>();
-const emojiCache: { promise: Promise<{ blocks: Record<string, string>; items: Record<string, string> }> | null } = {
-  promise: null,
-};
+const emojiCache: { promise: Promise<EmojiSets> | null } = { promise: null };
 
 function dataUrl(path: string): string {
   return `${BASE}data/${path}`;
 }
 
-function emojiUrls(names: Record<string, string> | undefined): Record<string, string> {
-  return Object.fromEntries(Object.entries(names ?? {}).map(([id, emoji]) => [id, `${EMOJI_BASE}${emoji}.png`]));
+function emojiUrls(names: Record<string, string> | undefined, base: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(names ?? {}).map(([id, emoji]) => [id, `${base}${emoji}.png`]));
 }
 
-/** The universal block and item emoji maps, shared by every data version. */
-function loadEmojis(): Promise<{ blocks: Record<string, string>; items: Record<string, string> }> {
+type EmojiManifest = {
+  blocks?: Record<string, string>;
+  items?: Record<string, string>;
+  entities?: Record<string, string>;
+};
+
+function fetchEmojiManifest(url: string): Promise<EmojiManifest> {
+  return fetch(url)
+    .then(async response => {
+      if (!response.ok) return {};
+      return (await response.json()) as EmojiManifest;
+    })
+    .catch(() => ({}));
+}
+
+/** The universal block, item and entity emoji maps, shared by every data version. */
+function loadEmojis(): Promise<EmojiSets> {
   if (!emojiCache.promise) {
-    emojiCache.promise = fetch(`${EMOJI_BASE}manifest.json`)
-      .then(async response => {
-        if (!response.ok) return { blocks: {}, items: {} };
-        const manifest = (await response.json()) as { blocks?: Record<string, string>; items?: Record<string, string> };
-        return { blocks: emojiUrls(manifest.blocks), items: emojiUrls(manifest.items) };
-      })
-      .catch(() => ({ blocks: {}, items: {} }));
+    emojiCache.promise = Promise.all([
+      fetchEmojiManifest(`${EMOJI_BASE}manifest.json`),
+      fetchEmojiManifest(`${EMOJI_BASE}entities/manifest.json`),
+    ]).then(([main, entity]) => ({
+      blocks: emojiUrls(main.blocks, EMOJI_BASE),
+      items: emojiUrls(main.items, EMOJI_BASE),
+      // Entity sprites are linked from the wiki, so their values are already full URLs.
+      entities: entity.entities ?? {},
+    }));
   }
   return emojiCache.promise;
 }
@@ -119,12 +134,8 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
 
   const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).sort(compareFieldOrder);
   const nullable = file.fields.filter(field => field.nullable);
-  // Entity icons are only needed by hazardImmunities; other datasets name every row with one.
-  const emojiSets =
-    name !== "entities" || fields.some(field => field.key === "hazardImmunities")
-      ? await loadEmojis()
-      : { blocks: {}, items: {} };
-  const emojis = name === "entities" ? {} : emojiSets[name];
+  const emojiSets = await loadEmojis();
+  const emojis = emojiSets[name];
 
   const rows: Row[] = file.rows.map((raw, index) => {
     for (const field of nullable) {
@@ -183,6 +194,6 @@ function toFieldInfo(dataset: DatasetName, stored: StoredField, rows: Record<str
     conditional: stored.conditional,
     nullable: stored.nullable,
     defaultOrder: defaultIndex === -1 ? undefined : defaultIndex,
-    emoji: dataset !== "entities" && stored.key === "name",
+    emoji: stored.key === "name",
   };
 }

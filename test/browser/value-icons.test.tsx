@@ -16,6 +16,7 @@ const field: FieldInfo = {
 const emojiSets = {
   blocks: { powder_snow: "/emojis/powder_snow.png" },
   items: { iron_pickaxe: "/emojis/iron_pickaxe.png" },
+  entities: {},
 };
 
 afterEach(cleanup);
