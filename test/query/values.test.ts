@@ -56,6 +56,50 @@ test("declared literals exist even when no row holds them", () => {
   expect(fieldValueExists(dataset([rarity]), rarity, "unknown")).toBe(false);
 });
 
+test("humanized labels match their underlying ids", () => {
+  const soundType: FieldInfo = {
+    key: "soundType",
+    group: "Interaction",
+    label: "Sound type",
+    kind: "string",
+    nullable: false,
+  };
+  const mapColor: FieldInfo = { key: "mapColor", group: "Visual", label: "Map color", kind: "string", nullable: false };
+  const instrument: FieldInfo = {
+    key: "instrument",
+    group: "Interaction",
+    label: "Instrument",
+    kind: "string",
+    nullable: false,
+  };
+  const pushReaction: FieldInfo = {
+    key: "pushReaction",
+    group: "Movement",
+    label: "Push reaction",
+    kind: "string",
+    nullable: false,
+  };
+  const data: Dataset = {
+    ...dataset([soundType, mapColor, instrument, pushReaction]),
+    rows: [
+      {
+        id: "mud",
+        soundType: "wet_grass",
+        mapColor: "color_light_gray",
+        instrument: "basedrum",
+        pushReaction: "immoveable",
+      },
+    ],
+  };
+  expect(fieldValueExists(data, soundType, "Wet Grass")).toBe(true);
+  expect(fieldValueExists(data, soundType, "wet_grass")).toBe(true);
+  expect(fieldValueExists(data, soundType, "Stone")).toBe(false);
+  expect(fieldValueExists(data, mapColor, "Light Gray")).toBe(true);
+  expect(fieldValueExists(data, mapColor, "color_light_gray")).toBe(true);
+  expect(fieldValueExists(data, instrument, "Bass Drum")).toBe(true);
+  expect(fieldValueExists(data, pushReaction, "Immovable")).toBe(true);
+});
+
 test("ids match the dataset case-insensitively and names match too", () => {
   const data = dataset([id, name]);
   expect(fieldValueExists(data, id, "slime_block")).toBe(true);

@@ -10,6 +10,7 @@ import { lookupMapColor } from "#lib/map-colors.ts";
 import { displayValue } from "#lib/query/evaluate.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
 import { arrayIconSet, valueIcon } from "#lib/value-icons.ts";
+import { propertyValueLabel } from "#lib/value-labels.ts";
 
 export type MapColors = Record<string, string>;
 
@@ -36,21 +37,38 @@ export function ValueWithIcon({ value, fieldKey }: { value: string; fieldKey: st
   const emojiSets = useValueEmojiSets();
   const icon = valueIcon(fieldKey, value);
   const src = icon ? emojiSets[icon.set][icon.id] : undefined;
-  if (!src) return <>{value}</>;
+  const label = propertyValueLabel(fieldKey, value) ?? value;
+  if (!src) return <>{label}</>;
   return (
     <span className="cell-icon-text">
       <BlockEmoji src={src} />
-      {value}
+      {label}
     </span>
   );
 }
 
 export function MapColor({ value, mapColors }: { value: string; mapColors: MapColors }) {
   const color = lookupMapColor(mapColors, value);
+  const label = propertyValueLabel("mapColor", value) ?? value;
   return (
     <span className="cell-map-color">
       {color && <span className="map-color-dot" style={{ "--map-color": color } as CSSProperties} aria-hidden="true" />}
-      {value}
+      {label}
+    </span>
+  );
+}
+
+export function ConditionLabel({ condition }: { condition: string }) {
+  const equals = condition.indexOf("=");
+  const value = equals >= 0 ? condition.slice(equals + 1) : undefined;
+  const bool = value === "true" || value === "false" ? value : undefined;
+  if (!bool) return <span className="conditional-condition">{condition}</span>;
+  return (
+    <span className="conditional-condition">
+      {condition.slice(0, equals + 1)}
+      <span className="condition-bool" data-bool={bool}>
+        {value}
+      </span>
     </span>
   );
 }

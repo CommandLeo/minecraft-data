@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { ConditionalValueView, type MapColors } from "#components/CellParts.tsx";
+import { ConditionLabel, ConditionalValueView, type MapColors } from "#components/CellParts.tsx";
 import { cellFillClass } from "#lib/cell-fill.ts";
 import type { FieldInfo } from "#lib/data-types.ts";
 import type { FamilyBlock, FamilyFieldLayout, FamilyRowLayout, VariantGroup } from "#lib/family-layout.ts";
@@ -214,7 +214,7 @@ function VariantGroupCells({
                   className={`variant-state${condition ? "" : " is-empty"}${rowEndClass}`}
                   style={{ gridColumn: column + 2, gridRow: `${row.start + 1} / span ${row.span}` }}
                 >
-                  {condition && <span className="conditional-condition">{condition}</span>}
+                  {condition && <ConditionLabel condition={condition} />}
                 </div>
               );
             })}

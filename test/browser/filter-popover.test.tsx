@@ -38,6 +38,44 @@ const dataset: Dataset = {
 
 afterEach(cleanup);
 
+test("the value search finds raw ids when the label differs", async () => {
+  const mapField: FieldInfo = {
+    key: "mapColor",
+    label: "Map color",
+    group: "Visual",
+    kind: "string",
+    nullable: false,
+  };
+  const mapDataset: Dataset = {
+    ...dataset,
+    fields: [mapField],
+    facets: new Map([
+      [
+        "mapColor",
+        {
+          values: [
+            { key: "s:color_light_gray", value: "color_light_gray", label: "Light Gray", count: 1 },
+            { key: "s:color_orange", value: "color_orange", label: "Orange", count: 1 },
+          ],
+        },
+      ],
+    ]),
+  };
+  render(
+    <ClientThemeProvider>
+      <FilterPopover dataset={mapDataset} field={mapField} filter={undefined} onChange={() => {}} />
+    </ClientThemeProvider>,
+  );
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Filter Map color/ }));
+  const input = await screen.findByRole("searchbox", { name: "Find Map color values" });
+  await user.type(input, "color_light");
+
+  await waitFor(() => expect(screen.queryByRole("checkbox", { name: /Light Gray/ })).not.toBe(null));
+  expect(screen.queryByRole("checkbox", { name: /Orange/ })).toBe(null);
+});
+
 test("the value search tolerates typos", async () => {
   render(
     <ClientThemeProvider>

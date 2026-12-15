@@ -19,7 +19,10 @@ const fields: FieldInfo[] = [
   },
 ];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.scrollTo(0, 0);
+});
 
 test("the help trigger follows the checkbox in the tab order and never toggles it", async () => {
   const onChange = vi.fn();
@@ -74,6 +77,39 @@ test("the property search tolerates typos", async () => {
 
   await waitFor(() => expect(screen.queryByRole("checkbox", { name: "Destroy time" })).not.toBe(null));
   expect(screen.queryByRole("checkbox", { name: "Name" })).toBe(null);
+});
+
+test("focusing a property below the menu fold does not scroll the page", async () => {
+  const manyFields: FieldInfo[] = [
+    fields[0]!,
+    ...Array.from({ length: 30 }, (_, index) => ({
+      key: `field_${index}`,
+      label: `Field ${String(index)}`,
+      group: "Test",
+      kind: "string" as const,
+      nullable: false,
+    })),
+  ];
+  render(
+    <ClientThemeProvider>
+      <ColumnPicker
+        fields={manyFields}
+        visibility={Object.fromEntries(manyFields.map(field => [field.key, true]))}
+        auto={false}
+        onChange={() => {}}
+        onShowAll={() => {}}
+        onAuto={() => {}}
+        onReset={() => {}}
+      />
+      <div style={{ height: 4000 }} />
+    </ClientThemeProvider>,
+  );
+
+  await userEvent.setup().click(screen.getByRole("button", { name: /Properties/ }));
+  const checkbox = await screen.findByRole("checkbox", { name: "Field 29" });
+  checkbox.focus();
+
+  expect(window.scrollY).toBe(0);
 });
 
 test("the open menu scrolls with the page and adds no height", async () => {

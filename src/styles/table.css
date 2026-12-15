@@ -958,6 +958,14 @@
   overflow-wrap: anywhere;
 }
 
+.condition-bool[data-bool="true"] {
+  color: var(--yes-text);
+}
+
+.condition-bool[data-bool="false"] {
+  color: var(--no-text);
+}
+
 .data-grid .grid-row:hover .conditional-table td {
   background: var(--hover);
   border-color: var(--subtable-line);

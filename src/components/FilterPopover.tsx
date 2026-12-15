@@ -90,7 +90,14 @@ function FilterPanel({
   const [search, setSearch] = useState("");
   const { t, formatNumber } = useI18n();
   const facet = useMemo(() => getFacet(dataset, field), [dataset, field]);
-  const valueFuse = useMemo(() => createFuse(facet.values, ["label"]), [facet.values]);
+  const valueFuse = useMemo(
+    () =>
+      createFuse(facet.values, [
+        "label",
+        { name: "value", getFn: item => (typeof item.value === "string" ? item.value : "") },
+      ]),
+    [facet.values],
+  );
   const allKeys = useMemo(() => facet.values.map(value => value.key), [facet]);
   const selected = useMemo(() => new Set(filter ? filter.selected : allKeys), [filter, allKeys]);
   const visible = useMemo(() => {

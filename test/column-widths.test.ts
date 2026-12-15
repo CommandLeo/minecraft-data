@@ -83,6 +83,31 @@ test("a range reserves the width of its label, not one cell per bound", () => {
   expect(width).toBe(measure(rangeLabel([[111, 999]])) + cellPadding + 4);
 });
 
+test("id-like values are measured by their label", () => {
+  const field: FieldInfo = { key: "mapColor", label: "Color", group: "Visual", kind: "mixed", nullable: false };
+  const rows: Row[] = [{ id: "x", mapColor: "color_light_gray" }];
+  const [width] = measureColumnWidths([field], rows, measure, ch, metrics);
+
+  expect(width).toBe(measure("Light Gray") + metrics.mapDotSize + cellPadding + 4);
+});
+
+test("conditional id-like values are measured by their label", () => {
+  const field: FieldInfo = {
+    key: "mapColor",
+    label: "Color",
+    group: "Visual",
+    kind: "mixed",
+    nullable: false,
+    conditional: true,
+  };
+  const rows: Row[] = [{ id: "x", mapColor: { "waterlogged=true": "color_light_gray" } }];
+  const [width] = measureColumnWidths([field], rows, measure, ch, metrics);
+
+  expect(width).toBe(
+    measure("waterlogged=true") + subcellPadding + measure("Light Gray") + metrics.mapDotSize + subcellPadding + 12 + 4,
+  );
+});
+
 test("conditional condition widths are measured per row", () => {
   const stateFields: FieldInfo[] = [{ key: "state", label: "State", group: "Other", kind: "mixed", nullable: false }];
   const rows: Row[] = [

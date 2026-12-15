@@ -431,7 +431,7 @@ export class SuggestionEngine {
       fuse = new Fuse(
         getFacet(this.dataset, field).values.filter(value => value.key !== BLANK_KEY && !value.ranges),
         {
-          keys: ["label"],
+          keys: ["label", { name: "value", getFn: item => (typeof item.value === "string" ? item.value : "") }],
           threshold: 0.36,
           ignoreLocation: true,
           includeScore: true,

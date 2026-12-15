@@ -161,6 +161,7 @@
 }
 
 .setting-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -233,6 +234,7 @@
 }
 
 .checkbox-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;

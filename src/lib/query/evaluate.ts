@@ -1,4 +1,12 @@
-import { canBePlaced, isPlacedTerm, normalizeId, supportsBlock, type BlockLookup } from "#lib/query/support.ts";
+import {
+  canBePlaced,
+  isPlacedTerm,
+  normalizeId,
+  normalizeValueText,
+  supportsBlock,
+  valueMatchTexts,
+  type BlockLookup,
+} from "#lib/query/support.ts";
 import type { QueryNode, QueryOp, QueryValue, RowLike } from "#lib/query/types.ts";
 import { compareRangeSet, rangeOutcomes, type NumericRanges } from "#lib/range.ts";
 
@@ -62,7 +70,7 @@ function equalValue(actual: unknown, target: QueryValue, field?: string, range =
     if (typeof target === "string" && typeof leaf === "string") {
       if (field === "id") {
         if (normalizeId(leaf) === normalizeId(target)) return true;
-      } else if (leaf.toLowerCase() === target.toLowerCase()) {
+      } else if (valueMatchTexts(field ?? "", leaf).includes(normalizeValueText(target))) {
         return true;
       }
     }
@@ -70,14 +78,23 @@ function equalValue(actual: unknown, target: QueryValue, field?: string, range =
   return false;
 }
 
-function containsValue(actual: unknown, target: QueryValue): boolean {
+function containsValue(actual: unknown, target: QueryValue, field?: string): boolean {
   if (target === null) return false;
   if (actual === null || actual === undefined) return false;
-  if (Array.isArray(actual)) return actual.some(item => containsValue(item, target));
+  if (Array.isArray(actual)) return actual.some(item => containsValue(item, target, field));
+  const needle = normalizeValueText(String(target));
   if (isRecord(actual)) {
-    return displayValue(actual).toLowerCase().includes(String(target).toLowerCase());
+    if (normalizeValueText(displayValue(actual)).includes(needle)) return true;
+    for (const leaf of leaves(actual)) {
+      if (typeof leaf === "string" && valueMatchTexts(field ?? "", leaf).some(text => text.includes(needle))) {
+        return true;
+      }
+    }
+    return false;
   }
-  return String(actual).toLowerCase().includes(String(target).toLowerCase());
+  const texts =
+    typeof actual === "string" ? valueMatchTexts(field ?? "", actual) : [normalizeValueText(String(actual))];
+  return texts.some(text => text.includes(needle));
 }
 
 function numericCompare(actual: unknown, target: QueryValue, op: QueryOp, range = false): boolean {
@@ -109,8 +126,8 @@ function evaluateCompare(actual: unknown, op: QueryOp, target: QueryValue, field
 
   if (op === "=") return equalValue(actual, target, field, range);
   if (op === "!=") return !equalValue(actual, target, field, range);
-  if (op === "~") return containsValue(actual, target);
-  if (op === "!~") return !containsValue(actual, target);
+  if (op === "~") return containsValue(actual, target, field);
+  if (op === "!~") return !containsValue(actual, target, field);
   return numericCompare(actual, target, op, range);
 }
 

@@ -2,6 +2,7 @@ import type { PlacementRelation } from "minecraft-data-extractor";
 
 import { placementVariantEntries } from "#lib/placement.ts";
 import { SUPPORT_TERMS, walkQuery, type QueryNode, type RowLike, type SupportTerm } from "#lib/query/types.ts";
+import { propertyValueLabel } from "#lib/value-labels.ts";
 
 const SUPPORT_TERM_SET = new Set<string>(SUPPORT_TERMS.map(term => term.toLowerCase()));
 const SUPPORT_TERM_BY_LOWER = new Map(SUPPORT_TERMS.map(term => [term.toLowerCase(), term]));
@@ -41,6 +42,20 @@ export function canonicalSupportTerm(value: string): SupportTerm | null {
 
 export function normalizeId(value: string): string {
   return value.trim().toLowerCase();
+}
+
+/** Compares id-like values with the same spacing as their display labels. */
+export function normalizeValueText(value: string): string {
+  return value.trim().toLowerCase().replaceAll("_", " ").replace(/\s+/g, " ");
+}
+
+/** Normalized text a query can use for a value: the raw value and its display label when they differ. */
+export function valueMatchTexts(fieldKey: string, value: string): string[] {
+  const raw = normalizeValueText(value);
+  const label = propertyValueLabel(fieldKey, value);
+  if (!label) return [raw];
+  const pretty = normalizeValueText(label);
+  return pretty === raw ? [raw] : [raw, pretty];
 }
 
 export type BlockLookup = (id: string) => RowLike | undefined;

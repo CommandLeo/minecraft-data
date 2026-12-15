@@ -114,8 +114,37 @@ test("values follow an operator", () => {
       .filter(item => item.kind === "value")
       .map(item => item.label)
       .toSorted(),
-  ).toEqual(["wood"]);
-  expect(suggest(`soundType = `).some(item => item.label === "wood")).toBeTruthy();
+  ).toEqual(["Wood"]);
+  expect(suggest(`soundType = `).some(item => item.label === "Wood")).toBeTruthy();
+});
+
+test("value suggestions find raw ids as well as display labels", () => {
+  const mapFields: FieldInfo[] = [
+    ...fields,
+    { key: "mapColor", label: "Map color", group: "Visual", kind: "string", nullable: false },
+  ];
+  const mapEngine = new SuggestionEngine({
+    ...dataset,
+    fields: mapFields,
+    rows: [
+      {
+        id: "stone",
+        name: "Stone",
+        destroyTime: 1.5,
+        liquid: false,
+        soundType: "stone",
+        blockTags: [],
+        mapColor: "color_light_gray",
+      },
+    ],
+  });
+  const query = "mapColor = color_light";
+  const suggestions = mapEngine.suggest({ query, cursor: query.length, recent: [] });
+  expect(
+    suggestions.some(
+      item => item.kind === "value" && item.label === "Light Gray" && item.insertText === "color_light_gray ",
+    ),
+  ).toBe(true);
 });
 
 test("every property value is suggested, not only the first eight", () => {

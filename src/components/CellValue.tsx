@@ -4,7 +4,14 @@ import { Info } from "lucide-react";
 import { Fragment, memo, useEffect, useMemo, useState } from "react";
 
 import { BlockEmoji } from "#components/BlockEmoji.tsx";
-import { ArrayCells, ConditionalValueView, MapColor, ValueWithIcon, type MapColors } from "#components/CellParts.tsx";
+import {
+  ArrayCells,
+  ConditionLabel,
+  ConditionalValueView,
+  MapColor,
+  ValueWithIcon,
+  type MapColors,
+} from "#components/CellParts.tsx";
 import { MemberList } from "#components/MemberList.tsx";
 import { PlacementConditions } from "#components/PlacementConditions.tsx";
 import { useEmojis } from "#components/TagBlocksContext.tsx";
@@ -255,7 +262,7 @@ function renderConditionPath(path: string[], depth: number) {
     <>
       {path.map((condition, column) => (
         <th key={column} scope="row" colSpan={column === path.length - 1 ? depth - path.length + 1 : undefined}>
-          <span className="conditional-condition">{condition}</span>
+          <ConditionLabel condition={condition} />
         </th>
       ))}
     </>

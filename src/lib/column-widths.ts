@@ -7,6 +7,7 @@ import { placementLines } from "#lib/placement.ts";
 import { rangeLabel, rangeOutcomes } from "#lib/range.ts";
 import type { TableMetrics } from "#lib/table-metrics.ts";
 import { arrayIconSet, valueIcon } from "#lib/value-icons.ts";
+import { propertyValueLabel } from "#lib/value-labels.ts";
 
 const ARRAY_CELL_MAX = 250;
 // Placement terms are single unbreakable chips; the longest tag needs its own width.
@@ -30,11 +31,12 @@ function subcellPadding(metrics: TableMetrics): number {
   return metrics.subcellPadX * 2 + metrics.subcellBorder;
 }
 
-function valueText(value: unknown): string {
+function valueText(value: unknown, fieldKey: string): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") return value ? t("common.yes") : t("common.no");
   if (typeof value === "number") return formatNumber(value);
-  return String(value);
+  const text = String(value);
+  return propertyValueLabel(fieldKey, text) ?? text;
 }
 
 function arrayItems(value: unknown[]): string[] {
@@ -94,7 +96,7 @@ function conditionalValueWidth(
   }
   const icon = typeof value === "string" && valueIcon(fieldKey, value) ? metrics.blockEmoji : 0;
   const mapColor = fieldKey === "mapColor" ? metrics.mapDotSize : 0;
-  return measure(valueText(value)) + icon + mapColor + subcellPadding(metrics);
+  return measure(valueText(value, fieldKey)) + icon + mapColor + subcellPadding(metrics);
 }
 
 function conditionalWidth(
@@ -212,13 +214,14 @@ function cellWidth(
   if (typeof value === "object") return conditionalWidth(value as Record<string, unknown>, field, measure, metrics);
 
   const text = String(value);
+  const label = propertyValueLabel(field.key, text) ?? text;
   const rarity =
-    field.key === "rarity" ? Math.max(0, metrics.boolMinWidth - (measure(text) + metrics.boolPadX * 2)) : 0;
+    field.key === "rarity" ? Math.max(0, metrics.boolMinWidth - (measure(label) + metrics.boolPadX * 2)) : 0;
   const icon = valueIcon(field.key, text) ? metrics.blockEmoji : 0;
   const mapColor = field.key === "mapColor" ? metrics.mapDotSize : 0;
   const family = field.key === "name" && row.family ? metrics.familyIcon : 0;
   const emoji = field.emoji ? metrics.blockEmoji : 0;
-  return measure(text) + rarity + icon + mapColor + family + emoji + padding + variant;
+  return measure(label) + rarity + icon + mapColor + family + emoji + padding + variant;
 }
 
 // Shared scalar values get a variant-name column only when a filtered family renders member names.

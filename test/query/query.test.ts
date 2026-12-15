@@ -171,6 +171,26 @@ test("conditional object values are searched through their leaves", () => {
   expect(run("mapColor ~ water").map(row => row.id)).toEqual(["water", "glowstone"]);
 });
 
+test("value comparisons accept the spaced display label", () => {
+  expect(run('mapColor = "Color Yellow"').map(row => row.id)).toEqual(["glowstone"]);
+  expect(run('mapColor = "Yellow"').map(row => row.id)).toEqual(["glowstone"]);
+  expect(run('mapColor ~ "Yellow"').map(row => row.id)).toEqual(["glowstone"]);
+});
+
+test("value comparisons accept overridden display labels", () => {
+  const labelFields: QueryField[] = [
+    { key: "instrument", kind: "string", nullable: false },
+    { key: "pushReaction", kind: "string", nullable: false },
+  ];
+  const row = { id: "note", instrument: "basedrum", pushReaction: "immoveable" };
+  const instrument = parseQuery('instrument = "Bass Drum"', labelFields);
+  const pushReaction = parseQuery('pushReaction = "Immovable"', labelFields);
+  expect(instrument.error).toBe(null);
+  expect(pushReaction.error).toBe(null);
+  expect(evaluateQuery(instrument.ast!, row)).toBe(true);
+  expect(evaluateQuery(pushReaction.ast!, row)).toBe(true);
+});
+
 test("missing values compare to null", () => {
   expect(run("toolTierRequired = null").map(row => row.id)).toEqual(["stone", "water", "candle"]);
   expect(run("toolTierRequired != null").map(row => row.id)).toEqual(["glowstone"]);

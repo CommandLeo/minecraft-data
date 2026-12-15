@@ -100,10 +100,22 @@ test("blank values filter missing and empty arrays", () => {
   expect(apply({ tier: { type: "values", selected: [BLANK_KEY] } }).map(row => row.id)).toEqual(["water", "candle"]);
 });
 
+test("id-like facet labels are title-cased", () => {
+  const field: FieldInfo = {
+    key: "mobCategory",
+    label: "Mob category",
+    group: "Identity",
+    kind: "string",
+    nullable: false,
+  };
+  const facet = buildFacet([{ id: "squid", mobCategory: "water_ambient" }], field);
+  expect(facet.values.map(value => value.label)).toEqual(["Water Ambient"]);
+});
+
 test("conditional object facets use their final values", () => {
   const mapColor = buildFacet(rows, fields[3]!);
-  expect(mapColor.values.map(value => value.label)).toEqual(["orange", "stone", "water"]);
-  expect(mapColor.values.find(value => value.label === "stone")?.count).toBe(2);
+  expect(mapColor.values.map(value => value.label)).toEqual(["Orange", "Stone", "Water"]);
+  expect(mapColor.values.find(value => value.label === "Stone")?.count).toBe(2);
 });
 
 test("conditional object filters match any final value", () => {
