@@ -109,16 +109,16 @@ function DatasetRoutePage({ name }: { name: DatasetName }) {
 }
 
 function DatasetError({ name, error }: { name: DatasetName; error: unknown }) {
-  const { t } = useI18n();
+  const { t: translate } = useI18n();
   const router = useRouter();
   return (
     <section className="page page-state">
-      <h1 className="page-title">{t("page.heading", { dataset: t(`dataset.${name}.title`) })}</h1>
-      <p className="page-subtitle">{t("dataset.error")}</p>
+      <h1 className="page-title">{translate("page.heading", { dataset: translate(`dataset.${name}.title`) })}</h1>
+      <p className="page-subtitle">{translate("dataset.error")}</p>
       <div className="error-panel">
         <p>{error instanceof Error ? error.message : String(error)}</p>
         <button type="button" className="button" onClick={() => void router.invalidate()}>
-          {t("common.retry")}
+          {translate("common.retry")}
         </button>
       </div>
     </section>

@@ -1,6 +1,6 @@
-import en from "./langs/en.ts";
-import { catalogFor, defaultDefinition, isLocale, loadDefinition, loadLocale, saveLocale } from "./locales.ts";
-import type { Catalog, LocaleDefinition, Message, Params, RichMessage } from "./types.ts";
+import en from "#i18n/langs/en.ts";
+import { catalogFor, defaultDefinition, isLocale, loadDefinition, loadLocale, saveLocale } from "#i18n/locales.ts";
+import type { Catalog, LocaleDefinition, Message, Params, RichMessage } from "#i18n/types.ts";
 
 export type MessageKey = keyof typeof en.messages;
 export type RichKey = keyof typeof en.rich;
@@ -60,7 +60,7 @@ export function t(key: MessageKey, params?: Params): string {
 
 /** A rich message as tokens, so the renderer never parses markup from a string. */
 export function richMessage(key: RichKey): RichMessage {
-  return activeRich[key] ?? fallbackRich[key];
+  return activeRich[key] ?? fallbackRich[key] ?? [];
 }
 
 export function getLocale(): string {

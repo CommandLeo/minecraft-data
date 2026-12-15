@@ -7,7 +7,6 @@ import { BLOCK_PROPERTIES, ENTITY_PROPERTIES, ITEM_PROPERTIES, extractAll } from
 
 import { DATASETS, type DatasetName } from "#data/fields.ts";
 import type { Manifest, ManifestVersion } from "#lib/dataset.ts";
-
 import {
   buildDatasetFile,
   pickLatest,
@@ -16,7 +15,7 @@ import {
   staleSnapshots,
   type MinecraftVersionManifest,
   type StoredProperty,
-} from "./dataset-file.ts";
+} from "#scripts/dataset-file.ts";
 
 const VERSION_MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 
@@ -100,6 +99,10 @@ function versionSize(version: ManifestVersion): number {
   return size;
 }
 
+function pad(text: string, length: number): string {
+  return text.padEnd(length);
+}
+
 function listVersions(): void {
   const manifest = readManifest();
   if (values.json) {
@@ -120,8 +123,6 @@ function listVersions(): void {
     size: formatBytes(versionSize(version)),
   }));
   const width = (key: "id" | "type" | "released" | "datasets") => Math.max(...rows.map(row => row[key].length));
-  const pad = (text: string, length: number) => text.padEnd(length);
-
   console.log(`Versions in ${manifestPath} (latest: ${manifest.latest || "none"})\n`);
   for (const row of rows) {
     console.log(
@@ -182,6 +183,7 @@ async function loadVersionManifest(cacheDir: string): Promise<MinecraftVersionMa
     }
     throw new Error(
       `Could not load the Minecraft version list (${error instanceof Error ? error.message : String(error)}).`,
+      { cause: error },
     );
   }
 }

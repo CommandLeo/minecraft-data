@@ -85,6 +85,10 @@ function parse(query: string) {
   return parseQuery(query, fields);
 }
 
+function valueExists(_field: QueryField, value: string | number | boolean | null): boolean {
+  return ["true", "false", "partial"].includes(String(value));
+}
+
 function run(query: string): RowLike[] {
   const result = parse(query);
   expect(result.error, result.error?.message ?? "").toBe(null);
@@ -234,8 +238,6 @@ test("type errors are rejected", () => {
 
 test("unknown exact values are rejected when the dataset supplies a value check", () => {
   const effect: QueryField = { key: "effect", kind: "mixed", nullable: false };
-  const valueExists = (_field: QueryField, value: string | number | boolean | null) =>
-    ["true", "false", "partial"].includes(String(value));
 
   expect(parseQuery("effect = foo", [effect], { valueExists }).error?.message ?? "").toMatch(/Unknown value 'foo'/);
   expect(parseQuery("effect = partial", [effect], { valueExists }).error).toBe(null);
@@ -277,18 +279,16 @@ test("empty queries are valid no-ops", () => {
 });
 
 test("property aliases resolve to their canonical fields", () => {
-  const aliasFields: QueryField[] = ["pushable", "conductsRedstone"].map(key => ({
-    ...getFieldMeta("blocks", key),
-    kind: "boolean",
-    nullable: false,
-  }));
+  const aliasFields: QueryField[] = ["pushable", "conductsRedstone"].map(key =>
+    Object.assign({}, getFieldMeta("blocks", key), { kind: "boolean" as const, nullable: false }),
+  );
   const result = parseQuery("movable AND conductive", aliasFields);
   expect(result.error, result.error?.message ?? "").toBe(null);
-  const rows: RowLike[] = [
+  const aliasRows: RowLike[] = [
     { pushable: true, conductsRedstone: true },
     { pushable: true, conductsRedstone: false },
   ];
-  expect(rows.filter(row => evaluateQuery(result.ast!, row))).toEqual([rows[0]]);
+  expect(aliasRows.filter(row => evaluateQuery(result.ast!, row))).toEqual([aliasRows[0]]);
   expect(parseQuery("moveable", aliasFields).error).toBe(null);
 });
 
@@ -407,8 +407,11 @@ test("support terms tolerate conditional conditions and missing constraints", ()
   expect(runSupport("supportsAbove unknown").length).toBe(0);
 });
 
+function supportLookup(id: string): RowLike | undefined {
+  return supportTargets[id];
+}
+
 test("support terms read clauses, negation and own-position checks", () => {
-  const lookup = (id: string) => supportTargets[id];
   const sand: RowLike = {
     id: "sand",
     topFaceCenter: true,
@@ -424,12 +427,14 @@ test("support terms read clauses, negation and own-position checks", () => {
     blockTags: [],
   };
 
-  expect(supportsBlock(sand, "supportsAbove", "cactus", lookup)).toBe(true);
-  expect(supportsBlock(stone, "supportsAbove", "cactus", lookup)).toBe(false);
-  expect(supportsBlock(stone, "supportsBelow", "torch", lookup)).toBe(false);
-  expect(supportsBlock(stone, "supportsAbove", "carpet", lookup)).toBe(true);
-  expect(supportsBlock(stone, "supportsAbove", "crop", lookup)).toBe(false);
-  expect(supportsBlock({ ...stone, blockTags: ["supports_vegetation"] }, "supportsAbove", "crop", lookup)).toBe(true);
+  expect(supportsBlock(sand, "supportsAbove", "cactus", supportLookup)).toBe(true);
+  expect(supportsBlock(stone, "supportsAbove", "cactus", supportLookup)).toBe(false);
+  expect(supportsBlock(stone, "supportsBelow", "torch", supportLookup)).toBe(false);
+  expect(supportsBlock(stone, "supportsAbove", "carpet", supportLookup)).toBe(true);
+  expect(supportsBlock(stone, "supportsAbove", "crop", supportLookup)).toBe(false);
+  expect(supportsBlock({ ...stone, blockTags: ["supports_vegetation"] }, "supportsAbove", "crop", supportLookup)).toBe(
+    true,
+  );
 });
 
 test("canBePlaced terms check the row's own placement conditions", () => {

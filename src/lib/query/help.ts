@@ -2,8 +2,7 @@ import { DATASETS } from "#data/fields.ts";
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 import { BLANK_KEY, getFacet } from "#lib/facets.ts";
 import { groupFields } from "#lib/fields.ts";
-
-import { formatQueryValue } from "./syntax.ts";
+import { formatQueryValue } from "#lib/query/syntax.ts";
 
 const MAX_LISTED_VALUES = 10;
 
@@ -84,7 +83,7 @@ function commonValues(dataset: Dataset, field: FieldInfo): string[] {
   );
   if (values.length < 2) return [];
 
-  const listed = [...values].sort((left, right) => right.count - left.count).slice(0, MAX_LISTED_VALUES);
+  const listed = values.toSorted((left, right) => right.count - left.count).slice(0, MAX_LISTED_VALUES);
   const labels = listed.map(value =>
     typeof value.value === "string" ? formatQueryValue(value.value) : String(value.value),
   );

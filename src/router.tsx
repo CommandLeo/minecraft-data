@@ -3,8 +3,7 @@ import { createRouter, useRouterState } from "@tanstack/react-router";
 import { DatasetSkeleton } from "#components/DatasetSkeleton.tsx";
 import { datasetForPath } from "#data/fields.ts";
 import { useI18n } from "#i18n/index.tsx";
-
-import { routeTree } from "./routeTree.gen.ts";
+import { routeTree } from "#src/routeTree.gen.ts";
 
 function PendingDataset() {
   const { t } = useI18n();

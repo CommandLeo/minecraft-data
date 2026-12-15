@@ -3,6 +3,11 @@ import { Portal } from "@ark-ui/react/portal";
 import { Info } from "lucide-react";
 import { Fragment, memo, useEffect, useMemo, useState } from "react";
 
+import { BlockEmoji } from "#components/BlockEmoji.tsx";
+import { ArrayCells, ConditionalValueView, MapColor, ValueWithIcon, type MapColors } from "#components/CellParts.tsx";
+import { MemberList } from "#components/MemberList.tsx";
+import { PlacementConditions } from "#components/PlacementConditions.tsx";
+import { useEmojis } from "#components/TagBlocksContext.tsx";
 import { formatNumber } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
 import { cellFillClass, valueBadge } from "#lib/cell-fill.ts";
@@ -10,12 +15,6 @@ import { buildConditionalRows, groupConditionalRows } from "#lib/conditional.ts"
 import type { FamilyInfo, FieldInfo } from "#lib/data-types.ts";
 import { hasSelectedFacet } from "#lib/facets.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
-
-import { BlockEmoji } from "./BlockEmoji.tsx";
-import { ArrayCells, ConditionalValueView, MapColor, ValueWithIcon, type MapColors } from "./CellParts.tsx";
-import { MemberList } from "./MemberList.tsx";
-import { PlacementConditions } from "./PlacementConditions.tsx";
-import { useEmojis } from "./TagBlocksContext.tsx";
 
 // Memoized: enabling columns or re-measuring widths leaves every existing cell's props
 // untouched, so only the new/changed cells re-render instead of the whole row.

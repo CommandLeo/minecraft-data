@@ -1,9 +1,9 @@
-import type { FamilyMember, Row } from "./data-types.ts";
-import { familyMemberRow, familyQueryRow, rebuildFamilyRow } from "./families.ts";
-import { matchesCompiledFilters, queryFieldKeys, type CompiledFilter } from "./filters.ts";
-import { stateMatchedRow } from "./query/conditional-state.ts";
-import { evaluateQuery, type QueryContext } from "./query/evaluate.ts";
-import type { QueryNode } from "./query/types.ts";
+import type { FamilyMember, Row } from "#lib/data-types.ts";
+import { familyMemberRow, familyQueryRow, rebuildFamilyRow } from "#lib/families.ts";
+import { matchesCompiledFilters, queryFieldKeys, type CompiledFilter } from "#lib/filters.ts";
+import { stateMatchedRow } from "#lib/query/conditional-state.ts";
+import { evaluateQuery, type QueryContext } from "#lib/query/evaluate.ts";
+import type { QueryNode } from "#lib/query/types.ts";
 
 export interface ResolveRowsInput {
   rows: readonly Row[];
@@ -57,7 +57,7 @@ function matchStates(
   filters: CompiledFilter[],
   fieldKeys: readonly string[],
   context: QueryContext,
-  filter: (row: Row) => Row,
+  filterRow: (row: Row) => Row,
   byId: ReadonlyMap<string, Row>,
 ): Map<Row, Row | null> {
   const referenced = new Set(queryFieldKeys(ast));
@@ -71,7 +71,7 @@ function matchStates(
       for (const member of row.family.members) {
         for (const candidate of memberCandidates(row, member, byId, referencesName)) {
           if (!matchesCompiledFilters(candidate, filters)) continue;
-          const base = filter(candidate);
+          const base = filterRow(candidate);
           // Any-leaf matching is a cheap necessary condition before enumerating states.
           if (!evaluateQuery(ast, base, context)) continue;
           const pruned = needsPruning(base, pruneKeys) ? stateMatchedRow(base, pruneKeys, ast, context) : base;
@@ -86,7 +86,7 @@ function matchStates(
     }
 
     if (!matchesCompiledFilters(row, filters)) continue;
-    const base = filter(row);
+    const base = filterRow(row);
     // Any-leaf matching is a cheap necessary condition before enumerating states.
     if (!evaluateQuery(ast, base, context)) continue;
     matched.set(row, needsPruning(base, pruneKeys) ? stateMatchedRow(base, pruneKeys, ast, context) : base);

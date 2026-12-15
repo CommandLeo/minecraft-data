@@ -72,6 +72,14 @@ function suggest(query: string, recent: string[] = []) {
   return engine.suggest({ query, cursor: query.length, recent });
 }
 
+function groups(query: string): string[] {
+  return [...new Set(suggest(query).map(item => item.group))];
+}
+
+function labels(query: string): string[] {
+  return suggest(query).map(item => item.label);
+}
+
 test("support terms are only suggested for block data", () => {
   expect(suggest("").some(item => item.kind === "term")).toBeTruthy();
   expect(itemEngine.suggest({ query: "", cursor: 0, recent: [] }).some(item => item.kind === "term")).toBeFalsy();
@@ -105,7 +113,7 @@ test("values follow an operator", () => {
     suggestions
       .filter(item => item.kind === "value")
       .map(item => item.label)
-      .sort(),
+      .toSorted(),
   ).toEqual(["wood"]);
   expect(suggest(`soundType = `).some(item => item.label === "wood")).toBeTruthy();
 });
@@ -141,7 +149,7 @@ test("boolean values are suggested", () => {
     suggest("liquid = ")
       .filter(item => item.kind === "value")
       .map(item => item.label)
-      .sort(),
+      .toSorted(),
   ).toEqual(["No", "Yes"]);
 });
 
@@ -220,16 +228,15 @@ test("group totals count entries before the per-group limit", () => {
 });
 
 test("logical operators are not suggested again right after one", () => {
-  const labels = suggest("destroyTime > 1 AND ").map(item => item.label);
-  expect(labels[0]).toBe("Name");
-  expect(labels.includes("AND")).toBe(false);
-  expect(labels.includes("OR")).toBe(false);
-  expect(labels.includes("IN")).toBe(false);
-  expect(labels.includes("NOT")).toBe(true);
+  const suggestionLabels = labels("destroyTime > 1 AND ");
+  expect(suggestionLabels[0]).toBe("Name");
+  expect(suggestionLabels.includes("AND")).toBe(false);
+  expect(suggestionLabels.includes("OR")).toBe(false);
+  expect(suggestionLabels.includes("IN")).toBe(false);
+  expect(suggestionLabels.includes("NOT")).toBe(true);
 });
 
 test("logic and properties are listed before support terms", () => {
-  const groups = (query: string) => [...new Set(suggest(query).map(item => item.group))];
   expect(groups("")).toEqual(["Properties", "Support"]);
   expect(groups("destroyTime > 1 s")).toEqual(["Properties", "Support"]);
   expect(groups("liquid = true ")[0]).toBe("Logic");
@@ -276,7 +283,6 @@ test("support terms are suggested alongside properties once the query has text",
     "canBePlacedSide",
     "canAttachTo",
   ];
-  const labels = (query: string) => suggest(query).map(item => item.label);
   expect(labels("")).toEqual(expect.arrayContaining(terms));
   expect(labels("supportsAbove torch ")).toEqual(expect.arrayContaining(terms));
   expect(labels("supportsAbove torch AND ")).toEqual(expect.arrayContaining(terms));

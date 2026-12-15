@@ -2,11 +2,10 @@ import { HoverCard } from "@ark-ui/react/hover-card";
 import { Portal } from "@ark-ui/react/portal";
 import { Fragment } from "react";
 
+import { MemberList } from "#components/MemberList.tsx";
+import { useEmojis, useTagBlocks } from "#components/TagBlocksContext.tsx";
 import { useI18n } from "#i18n/index.tsx";
 import { parseClauses, RELATION_GLYPHS } from "#lib/placement.ts";
-
-import { MemberList } from "./MemberList.tsx";
-import { useEmojis, useTagBlocks } from "./TagBlocksContext.tsx";
 
 /** Renders an AND of clauses, each an OR of neighbour terms. */
 export function PlacementConditions({ value }: { value: unknown }) {

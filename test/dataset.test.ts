@@ -10,9 +10,9 @@ test("the dataset cache keeps only a few versions", async () => {
   );
   vi.stubGlobal("fetch", fetchMock);
 
-  for (const version of ["v1", "v2", "v3", "v4", "v5"]) {
-    await loadDataset(version, "entities", `${version}/entities.json`);
-  }
+  await Promise.all(
+    ["v1", "v2", "v3", "v4", "v5"].map(version => loadDataset(version, "entities", `${version}/entities.json`)),
+  );
   // v1 is the oldest and has been evicted.
   await loadDataset("v1", "entities", "v1/entities.json");
 

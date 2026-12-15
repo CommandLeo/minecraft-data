@@ -1,7 +1,7 @@
 import type { PlacementRelation } from "minecraft-data-extractor";
 
-import { placementVariantEntries } from "../placement.ts";
-import { SUPPORT_TERMS, walkQuery, type QueryNode, type RowLike, type SupportTerm } from "./types.ts";
+import { placementVariantEntries } from "#lib/placement.ts";
+import { SUPPORT_TERMS, walkQuery, type QueryNode, type RowLike, type SupportTerm } from "#lib/query/types.ts";
 
 const SUPPORT_TERM_SET = new Set<string>(SUPPORT_TERMS.map(term => term.toLowerCase()));
 const SUPPORT_TERM_BY_LOWER = new Map(SUPPORT_TERMS.map(term => [term.toLowerCase(), term]));

@@ -1,4 +1,4 @@
-import type { FieldInfo } from "./data-types.ts";
+import type { FieldInfo } from "#lib/data-types.ts";
 
 export function groupFields(fields: FieldInfo[]): Map<string, FieldInfo[]> {
   const groups = new Map<string, FieldInfo[]>();

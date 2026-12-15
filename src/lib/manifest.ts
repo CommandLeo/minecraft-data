@@ -1,6 +1,5 @@
 import type { DatasetName } from "#data/fields.ts";
-
-import type { Manifest } from "./dataset.ts";
+import type { Manifest } from "#lib/dataset.ts";
 
 /** The stage suffix of a build that is not a release: `-snapshot-9`, `-pre1`, `-rc2`. */
 const BUILD_SUFFIX = /^(?:snapshot-\d+|pre\d*|rc\d*)$/;

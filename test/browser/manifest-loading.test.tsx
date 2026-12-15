@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 
-import "../../src/styles/index.css";
+import "#styles/index.css";
 
 const manifest = {
   latest: "26.3",
@@ -28,10 +28,10 @@ const manifest = {
 };
 
 const fields = [
-  { key: "name", label: "Name", kind: "string", nullable: false },
-  { key: "id", label: "ID", kind: "string", nullable: false },
-  { key: "destroyTime", label: "Destroy time", kind: "number", nullable: false },
-].map(field => ({ ...field, group: "Test" }));
+  { key: "name", label: "Name", kind: "string", nullable: false, group: "Test" },
+  { key: "id", label: "ID", kind: "string", nullable: false, group: "Test" },
+  { key: "destroyTime", label: "Destroy time", kind: "number", nullable: false, group: "Test" },
+];
 
 const rows = [{ id: "stone", name: "Stone", destroyTime: 1.5 }];
 
@@ -59,7 +59,7 @@ test("the header controls render while the manifest is still loading", async () 
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />

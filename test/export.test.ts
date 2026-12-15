@@ -59,7 +59,7 @@ test("export expands a family into its members", () => {
 });
 
 test("export matches a family label but keeps member names", () => {
-  const family: Row = {
+  const lampFamily: Row = {
     id: ["lamp_a", "lamp_b"],
     rowKey: "family:lamp",
     name: "Lamp",
@@ -71,14 +71,14 @@ test("export matches a family label but keeps member names", () => {
       ],
     },
   };
-  const flat = new Map<string, Row>([
+  const lampFlat = new Map<string, Row>([
     ["lamp_a", { id: "lamp_a", name: "Lamp A", light: 15 }],
     ["lamp_b", { id: "lamp_b", name: "Lamp B", light: 0 }],
   ]);
 
-  const exported = exportRows([family], fields, {
+  const exported = exportRows([lampFamily], fields, {
     filter: item => item,
-    byId: flat,
+    byId: lampFlat,
     memberFilter: (_row, member) => member.id === "lamp_a",
     prune: item => (item.name === "Lamp" ? item : null),
   });

@@ -4,7 +4,7 @@ import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import "../../src/styles/index.css";
+import "#styles/index.css";
 
 const manifest = {
   latest: "26.3",
@@ -41,18 +41,19 @@ const manifest = {
 };
 
 const fields = [
-  { key: "name", label: "Name", kind: "string", nullable: false },
-  { key: "id", label: "ID", kind: "string", nullable: false },
-  { key: "destroyTime", label: "Destroy time", kind: "number", nullable: false },
-  { key: "liquid", label: "Liquid", kind: "boolean", nullable: false },
+  { key: "name", label: "Name", kind: "string", nullable: false, group: "Test" },
+  { key: "id", label: "ID", kind: "string", nullable: false, group: "Test" },
+  { key: "destroyTime", label: "Destroy time", kind: "number", nullable: false, group: "Test" },
+  { key: "liquid", label: "Liquid", kind: "boolean", nullable: false, group: "Test" },
   {
     key: "fullCube",
     label: "Full cube",
     kind: "boolean",
     conditional: true,
     nullable: false,
+    group: "Test",
   },
-].map(field => ({ ...field, group: "Test" }));
+];
 
 const rows = [
   { id: "stone", name: "Stone", destroyTime: 1.5, liquid: false, fullCube: true },
@@ -93,7 +94,7 @@ test("the query bar keeps the caret, follows the URL, and writes filters to it",
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -140,6 +141,13 @@ test("the query bar keeps the caret, follows the URL, and writes filters to it",
 
   await router.navigate({
     to: "/blocks",
+    search: { v: "26.3", q: "Destroy time > 50", prop: undefined, filter: undefined },
+  });
+  await waitFor(() => expect(screen.getByText("Water", { selector: ".cell-name" })).toBeTruthy());
+  expect(screen.queryByText("Stone", { selector: ".cell-name" })).toBe(null);
+
+  await router.navigate({
+    to: "/blocks",
     search: { v: "26.2", q: undefined, prop: undefined, filter: undefined },
   });
   await waitFor(() => expect(screen.getByText("Ancient Debris", { selector: ".cell-name" })).toBeTruthy());
@@ -156,7 +164,7 @@ test("a completion at the caret inserts there and can be undone", async () => {
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -192,7 +200,7 @@ test("double clicking a word suggests for that word, not its empty prefix", asyn
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -225,7 +233,7 @@ test("opening the search suggestions closes the properties menu and keeps the su
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -256,7 +264,7 @@ test("a space typed into an empty query settles instead of re-rendering forever"
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -295,7 +303,7 @@ test("a long value list scrolls and reaches its last suggestion from the keyboar
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
@@ -351,7 +359,7 @@ test("a scrollable short list keeps the hints pinned while navigating", async ()
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />

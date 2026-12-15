@@ -1,7 +1,6 @@
+import { canBePlaced, isPlacedTerm, normalizeId, supportsBlock, type BlockLookup } from "#lib/query/support.ts";
+import type { QueryNode, QueryOp, QueryValue, RowLike } from "#lib/query/types.ts";
 import { compareRangeSet, rangeOutcomes, type NumericRanges } from "#lib/range.ts";
-
-import { canBePlaced, isPlacedTerm, normalizeId, supportsBlock, type BlockLookup } from "./support.ts";
-import type { QueryNode, QueryOp, QueryValue, RowLike } from "./types.ts";
 
 export interface QueryContext {
   lookupBlock?: BlockLookup;

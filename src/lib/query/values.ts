@@ -1,8 +1,7 @@
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 import { getFacet } from "#lib/facets.ts";
-
-import { normalizeId } from "./support.ts";
-import type { QueryValue } from "./types.ts";
+import { normalizeId } from "#lib/query/support.ts";
+import type { QueryValue } from "#lib/query/types.ts";
 
 /** Whether the field's facet holds this exact value; numbers are left to range comparisons. */
 export function fieldValueExists(dataset: Dataset, field: FieldInfo, value: QueryValue): boolean {

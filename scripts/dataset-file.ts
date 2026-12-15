@@ -55,7 +55,7 @@ export interface MinecraftVersionManifest {
 /** Newest first by stored release date, with undated entries after dated ones. */
 export function sortVersions(versions: readonly ManifestVersion[]): ManifestVersion[] {
   const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-  return [...versions].sort((left, right) => {
+  return versions.toSorted((left, right) => {
     const leftTime = left.released ? Date.parse(left.released) : Number.NaN;
     const rightTime = right.released ? Date.parse(right.released) : Number.NaN;
     if (Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime !== rightTime) return rightTime - leftTime;

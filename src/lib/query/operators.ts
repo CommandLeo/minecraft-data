@@ -1,4 +1,4 @@
-import { QUERY_OPERATORS, type QueryOp, type ValueKind } from "./types.ts";
+import { QUERY_OPERATORS, type QueryOp, type ValueKind } from "#lib/query/types.ts";
 
 const BOOLEAN_OPERATORS = ["=", "!="] as const satisfies readonly QueryOp[];
 const COMPARISON_OPERATORS = ["=", "!=", ">", ">=", "<", "<="] as const satisfies readonly QueryOp[];

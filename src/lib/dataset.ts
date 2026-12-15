@@ -1,10 +1,9 @@
 import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "#data/fields.ts";
 import { t } from "#i18n/core.ts";
-
-import type { Dataset, EmojiSets, FieldInfo, Row } from "./data-types.ts";
-import { facetLeaves } from "./facets.ts";
-import type { ValueKind } from "./query/types.ts";
-import { indexBlockTags } from "./tags.ts";
+import type { Dataset, EmojiSets, FieldInfo, Row } from "#lib/data-types.ts";
+import { facetLeaves } from "#lib/facets.ts";
+import type { ValueKind } from "#lib/query/types.ts";
+import { indexBlockTags } from "#lib/tags.ts";
 
 export interface ManifestVersion {
   id: string;
@@ -132,7 +131,7 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
     throw new Error(t("error.datasetShape", { dataset: name, version }));
   }
 
-  const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).sort(compareFieldOrder);
+  const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).toSorted(compareFieldOrder);
   const nullable = file.fields.filter(field => field.nullable);
   const emojiSets = await loadEmojis();
   const emojis = emojiSets[name];

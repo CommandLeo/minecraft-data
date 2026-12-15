@@ -1,5 +1,5 @@
-import type { Row } from "./data-types.ts";
-import { hasSelectedFacet } from "./facets.ts";
+import type { Row } from "#lib/data-types.ts";
+import { hasSelectedFacet } from "#lib/facets.ts";
 
 export interface ConditionalRow {
   conditions: string[];

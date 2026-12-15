@@ -3,10 +3,9 @@ import Fuse, { type FuseResult } from "fuse.js";
 import { t, type MessageKey } from "#i18n/core.ts";
 import type { Dataset, FacetValue, FieldInfo } from "#lib/data-types.ts";
 import { BLANK_KEY, getFacet } from "#lib/facets.ts";
-
-import { operatorsForKind } from "./operators.ts";
-import { buildFieldLookup } from "./parse.ts";
-import { isSupportTerm, normalizeId } from "./support.ts";
+import { operatorsForKind } from "#lib/query/operators.ts";
+import { buildFieldLookup } from "#lib/query/parse.ts";
+import { isSupportTerm, normalizeId } from "#lib/query/support.ts";
 import {
   fieldBeforeList,
   formatQueryValue,
@@ -14,10 +13,10 @@ import {
   isKeywordWord,
   KEYWORDS,
   normalizeFieldName,
-} from "./syntax.ts";
-import { tokenize } from "./tokenize.ts";
-import { SUPPORT_TERMS, type QueryOp, type SupportTerm, type Token } from "./types.ts";
-import { hasFacetValue } from "./values.ts";
+} from "#lib/query/syntax.ts";
+import { tokenize } from "#lib/query/tokenize.ts";
+import { SUPPORT_TERMS, type QueryOp, type SupportTerm, type Token } from "#lib/query/types.ts";
+import { hasFacetValue } from "#lib/query/values.ts";
 
 type SuggestionKind = "field" | "operator" | "value" | "keyword" | "term" | "recent";
 
@@ -76,13 +75,20 @@ export class SuggestionEngine {
   private readonly dataset: Dataset;
   private readonly fieldFuse: Fuse<FieldSearchItem>;
   private readonly fieldMap: Map<string, FieldInfo>;
+  private readonly defaultFields: FieldInfo[];
   private readonly valueFuses = new Map<string, Fuse<FacetValue>>();
   private readonly blocks: BlockSearchItem[] = [];
+  private readonly blockIds: Set<string>;
   private readonly blockFuse: Fuse<BlockSearchItem>;
 
   constructor(dataset: Dataset) {
     this.dataset = dataset;
     this.fieldMap = buildFieldLookup(dataset.fields);
+    this.defaultFields = dataset.fields.toSorted(
+      (a, b) =>
+        Number(a.defaultOrder === undefined) - Number(b.defaultOrder === undefined) ||
+        (a.defaultOrder ?? 0) - (b.defaultOrder ?? 0),
+    );
 
     this.fieldFuse = new Fuse(
       dataset.fields.map(field => ({
@@ -111,6 +117,7 @@ export class SuggestionEngine {
       }
     }
     this.blocks = [...blocks].map(([id, name]) => ({ id, name }));
+    this.blockIds = new Set(this.blocks.map(block => block.id.toLowerCase()));
     this.blockFuse = new Fuse(this.blocks, {
       keys: ["id", "name"],
       threshold: 0.38,
@@ -236,8 +243,7 @@ export class SuggestionEngine {
 
   /** Whether a block id exists, for the operand of a support term. */
   hasBlock(value: string): boolean {
-    const needle = normalizeId(value);
-    return this.blocks.some(block => block.id.toLowerCase() === needle);
+    return this.blockIds.has(normalizeId(value));
   }
 
   private recentSuggestions(recent: string[]): Suggestion[] {
@@ -284,13 +290,7 @@ export class SuggestionEngine {
   }
 
   private fieldSuggestions(needle: string): Suggestion[] {
-    const results = needle
-      ? this.searchFields(needle)
-      : [...this.dataset.fields].sort(
-          (a, b) =>
-            Number(a.defaultOrder === undefined) - Number(b.defaultOrder === undefined) ||
-            (a.defaultOrder ?? 0) - (b.defaultOrder ?? 0),
-        );
+    const results = needle ? this.searchFields(needle) : this.defaultFields;
 
     return withGroupTotal(
       results.slice(0, 8).map(field => ({

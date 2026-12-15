@@ -84,12 +84,12 @@ test("a range reserves the width of its label, not one cell per bound", () => {
 });
 
 test("conditional condition widths are measured per row", () => {
-  const fields: FieldInfo[] = [{ key: "state", label: "State", group: "Other", kind: "mixed", nullable: false }];
+  const stateFields: FieldInfo[] = [{ key: "state", label: "State", group: "Other", kind: "mixed", nullable: false }];
   const rows: Row[] = [
     { id: "a", state: { "lit=true": 15 } },
     { id: "b", state: { "lit=false": 0, "mode=fast": 2 } },
   ];
-  const widths = conditionalWidthsByField(fields, rows, measure, metrics, "k", "m");
+  const widths = conditionalWidthsByField(stateFields, rows, measure, metrics, "k", "m");
 
   expect(widths.state!.get(rows[0]!)?.conditions).toEqual([measure("lit=true") + subcellPadding]);
   // Both conditions in row b share the first column, so it takes the wider text.
@@ -126,10 +126,10 @@ test("conditional column width takes the widest row, not independent condition a
 });
 
 test("per-row conditional value widths hug each row's own widest value", () => {
-  const fields: FieldInfo[] = [{ key: "state", label: "State", group: "Other", kind: "mixed", nullable: false }];
+  const stateFields: FieldInfo[] = [{ key: "state", label: "State", group: "Other", kind: "mixed", nullable: false }];
   const scalar: Row = { id: "a", state: { "lit=true": 15 } };
   const array: Row = { id: "b", state: { "lit=false": [15, 999] } };
-  const widths = conditionalWidthsByField(fields, [scalar, array], measure, metrics, "k", "m");
+  const widths = conditionalWidthsByField(stateFields, [scalar, array], measure, metrics, "k", "m");
 
   expect(widths.state!.get(array)!.value).toBeGreaterThan(widths.state!.get(scalar)!.value);
   // A row without a conditional value is absent rather than zero-width.

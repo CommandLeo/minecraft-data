@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import { SettingsProvider, useSettings } from "../../src/hooks/useSettings.tsx";
+import { SettingsProvider, useSettings } from "#hooks/useSettings.tsx";
 
 const STORAGE_KEY = "mcd:settings";
 

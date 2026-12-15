@@ -1,6 +1,5 @@
 import type { DatasetFieldKey, DatasetName } from "#data/fields.ts";
-
-import type { RichKey } from "./core.ts";
+import type { RichKey } from "#i18n/core.ts";
 
 export type Params = Record<string, string | number | undefined>;
 
@@ -15,7 +14,7 @@ export interface FieldOverride {
 }
 
 /** One piece of a rich message: plain copy or an inline code span. */
-export type RichToken = string | { code: string };
+type RichToken = string | { code: string };
 export type RichMessage = readonly RichToken[];
 
 /** One language file: flat interface messages plus field metadata overrides. */

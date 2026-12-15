@@ -4,18 +4,11 @@ import { Portal } from "@ark-ui/react/portal";
 import { Tooltip } from "@ark-ui/react/tooltip";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { X } from "lucide-react";
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
+import { QueryHighlight } from "#components/QueryHighlight.tsx";
+import { SearchHelp } from "#components/SearchHelp.tsx";
 import type { MessageKey } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
 import type { Dataset } from "#lib/data-types.ts";
@@ -30,9 +23,6 @@ import {
 import { MAX_QUERY_LENGTH } from "#lib/query/syntax.ts";
 import { tokenize } from "#lib/query/tokenize.ts";
 import type { QueryError } from "#lib/query/types.ts";
-
-import { QueryHighlight } from "./QueryHighlight.tsx";
-import { SearchHelp } from "./SearchHelp.tsx";
 
 const EXAMPLES: Record<Dataset["name"], string[]> = {
   blocks: [
@@ -90,9 +80,8 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   { dataset, referenceDataset, engine, query, error, recent, onQueryChange, onRemoveRecent, onFocusChange },
   ref,
 ) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const pendingCursor = useRef<number | null>(null);
   const originalSetSelectionRange = useRef<HTMLInputElement["setSelectionRange"] | null>(null);
@@ -100,7 +89,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   const [cursor, setCursor] = useState(query.length);
   const [open, setOpen] = useState(false);
 
-  const suggestions = useMemo(() => engine.suggest({ query, cursor, recent }), [engine, query, cursor, recent, locale]);
+  const suggestions = useMemo(() => engine.suggest({ query, cursor, recent }), [engine, query, cursor, recent]);
 
   const collection = useMemo(
     () =>
@@ -163,8 +152,6 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
     inputBehavior: "autohighlight",
     selectionBehavior: "preserve",
     positioning: { strategy: "absolute" },
-    // The suggestions must not become a nested layer of an open popover, which would close them with it.
-    disableLayer: true,
     scrollToIndexFn: details => {
       if (!longList) {
         const element = details.getElement();
@@ -198,22 +185,6 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
       highlightRef.current.scrollLeft = inputRef.current.scrollLeft;
     }
   }, [query, cursor]);
-
-  // The combobox keeps no Ark layer, so close the suggestions on outside interaction here.
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutside = (event: Event): void => {
-      const target = event.target as Node;
-      if (barRef.current?.contains(target) || document.querySelector(".suggestions-panel")?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutside, true);
-    document.addEventListener("focusin", closeOnOutside, true);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutside, true);
-      document.removeEventListener("focusin", closeOnOutside, true);
-    };
-  }, [open]);
 
   useLayoutEffect(() => {
     const input = inputRef.current;
@@ -393,7 +364,7 @@ export const SearchBar = forwardRef<SearchBarHandle, SearchBarProps>(function Se
   const examples = EXAMPLES[dataset.name];
 
   return (
-    <div className="search-bar" ref={barRef}>
+    <div className="search-bar">
       <Combobox.RootProvider value={combobox}>
         <Combobox.Control className={`search-control${error ? " has-error" : ""}`}>
           <div className="search-editor">

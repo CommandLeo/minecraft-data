@@ -62,7 +62,7 @@ test("the bundled language loads without a chunk and has a picker label", async 
 });
 
 test("a lazy language loads on demand, caches, and falls back per key", async () => {
-  const entries = [{ locale: "xx", load: () => import("./fixtures/language-xx.ts") }];
+  const entries = [{ locale: "xx", load: () => import("#test/fixtures/language-xx.ts") }];
   const definition = await loadDefinition("xx", entries);
   expect(definition.name).toBe("Test Language");
   expect(catalogFor("xx")["app.brand"]).toBe("Test Data");
@@ -75,7 +75,7 @@ test("a language file that declares another locale is rejected", async () => {
     {
       locale: "zz",
       load: async () => ({
-        default: { ...(await import("./fixtures/language-xx.ts")).default, locale: "xx" },
+        default: { ...(await import("#test/fixtures/language-xx.ts")).default, locale: "xx" },
       }),
     },
   ];
@@ -123,7 +123,7 @@ test("field metadata is localized in a copy and facets start fresh", () => {
 });
 
 test("field overrides from a language replace labels and descriptions", async () => {
-  await loadDefinition("xx", [{ locale: "xx", load: () => import("./fixtures/language-xx.ts") }]);
+  await loadDefinition("xx", [{ locale: "xx", load: () => import("#test/fixtures/language-xx.ts") }]);
   const dataset: Dataset = {
     name: "blocks",
     version: "1.0",

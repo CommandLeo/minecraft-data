@@ -1,6 +1,5 @@
 import { getCollator } from "#i18n/core.ts";
-
-import type { Dataset, FamilyMember, Row } from "./data-types.ts";
+import type { Dataset, FamilyMember, Row } from "#lib/data-types.ts";
 
 // Wood variants keep the game's material order instead of alphabetical order.
 const WOOD_ORDER = [
@@ -18,7 +17,7 @@ const WOOD_ORDER = [
   "warped",
 ];
 
-const WOOD_MATCHERS = WOOD_ORDER.map((wood, rank) => ({ match: ` ${wood} `, rank })).sort(
+const WOOD_MATCHERS = WOOD_ORDER.map((wood, rank) => ({ match: ` ${wood} `, rank })).toSorted(
   (left, right) => right.match.length - left.match.length,
 );
 
@@ -87,7 +86,7 @@ const FAMILY_FORMS = {
   "lightning rod": "Lightning Rods",
 } as const satisfies Record<string, string>;
 
-const FAMILY_SUFFIXES = (Object.keys(FAMILY_FORMS) as (keyof typeof FAMILY_FORMS)[]).sort(
+const FAMILY_SUFFIXES = (Object.keys(FAMILY_FORMS) as (keyof typeof FAMILY_FORMS)[]).toSorted(
   (left, right) => right.length - left.length,
 );
 
@@ -231,7 +230,7 @@ function buildFamilyRow(group: FamilyGroup): Row {
           : group.key === "banner" || group.key === "hanging sign" || group.key === "sign"
             ? compareWallMembers
             : compareFamilyMembers;
-  const members = [...group.rows].sort(compare);
+  const members = group.rows.toSorted(compare);
   return rebuildFamilyRow(
     {
       id: [],

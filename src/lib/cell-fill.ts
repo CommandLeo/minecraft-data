@@ -1,6 +1,5 @@
 import { t } from "#i18n/core.ts";
-
-import { propertyValueLabel } from "./value-labels.ts";
+import { propertyValueLabel } from "#lib/value-labels.ts";
 
 interface ValueBadge {
   className: "cell-bool" | "cell-rarity";

@@ -1,5 +1,5 @@
-import type { FamilyMember, FieldInfo, Row } from "./data-types.ts";
-import { familyMemberRow, familyQueryRow } from "./families.ts";
+import type { FamilyMember, FieldInfo, Row } from "#lib/data-types.ts";
+import { familyMemberRow, familyQueryRow } from "#lib/families.ts";
 
 /** A row reduced to the visible fields, dropping app-only keys like family and rowKey. */
 export function exportRow(row: Row, fields: readonly FieldInfo[]): Record<string, unknown> {

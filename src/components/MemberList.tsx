@@ -1,6 +1,5 @@
+import { BlockEmoji } from "#components/BlockEmoji.tsx";
 import type { FamilyMember } from "#lib/data-types.ts";
-
-import { BlockEmoji } from "./BlockEmoji.tsx";
 
 export function MemberList({ members, emojis }: { members: readonly FamilyMember[]; emojis: Record<string, string> }) {
   return (

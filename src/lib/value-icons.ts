@@ -1,7 +1,7 @@
 /** Which emoji set a decoration draws from. */
-export type ValueIconSet = "blocks" | "items";
+type ValueIconSet = "blocks" | "items";
 
-export interface ValueIcon {
+interface ValueIcon {
   set: ValueIconSet;
   id: string;
 }

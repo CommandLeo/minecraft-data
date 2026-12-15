@@ -1,11 +1,22 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc"],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": {
-    "correctness": "error"
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
   },
-  "rules": {},
+  "rules": {
+    "react/exhaustive-deps": "error",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/immutability": "off",
+    "react/incompatible-library": "off",
+    "react/memo-dependencies": "off",
+    "react/no-array-index-key": "off",
+    "react/react-in-jsx-scope": "off"
+  },
   "env": {
     "builtin": true
-  }
+  },
+  "ignorePatterns": ["src/routeTree.gen.ts"]
 }

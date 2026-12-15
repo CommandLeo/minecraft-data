@@ -10,10 +10,10 @@ import {
   t,
   type MessageKey,
   type RichKey,
-} from "./core.ts";
-import type { Params, RichMessage } from "./types.ts";
+} from "#i18n/core.ts";
+import type { Params, RichMessage } from "#i18n/types.ts";
 
-export { LOCALES } from "./locales.ts";
+export { LOCALES } from "#i18n/locales.ts";
 
 interface I18n {
   locale: string;

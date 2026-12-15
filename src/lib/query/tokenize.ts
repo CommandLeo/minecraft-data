@@ -1,4 +1,4 @@
-import type { Token } from "./types.ts";
+import type { Token } from "#lib/query/types.ts";
 
 const IDENT_START = /[A-Za-z_]/;
 const IDENT_PART = /[A-Za-z0-9_:/.-]/;

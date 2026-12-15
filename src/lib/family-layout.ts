@@ -1,6 +1,6 @@
-import { buildConditionalRows, groupConditionalRows } from "./conditional.ts";
-import type { FamilyInfo, FamilyMember, FieldInfo, Row } from "./data-types.ts";
-import { hasSelectedFacet } from "./facets.ts";
+import { buildConditionalRows, groupConditionalRows } from "#lib/conditional.ts";
+import type { FamilyInfo, FamilyMember, FieldInfo, Row } from "#lib/data-types.ts";
+import { hasSelectedFacet } from "#lib/facets.ts";
 
 export interface VariantGroup {
   paths: string[][];
@@ -156,7 +156,7 @@ export function groupRowSpans(groups: VariantGroup[], totalRows: number, compres
   let remaining = totalRows - spans.reduce((sum, span) => sum + span, 0);
   const order = scaled
     .map((span, index) => ({ index, fraction: span - Math.floor(span) }))
-    .sort((left, right) => right.fraction - left.fraction || left.index - right.index);
+    .toSorted((left, right) => right.fraction - left.fraction || left.index - right.index);
 
   for (let index = 0; remaining > 0; index = (index + 1) % order.length) {
     const target = order[index]!.index;

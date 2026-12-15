@@ -1,13 +1,12 @@
 import { formatNumber, t } from "#i18n/core.ts";
-
-import { valueBadge } from "./cell-fill.ts";
-import { buildConditionalRows, type ConditionalRow } from "./conditional.ts";
-import type { FamilyMember, FieldInfo, Row } from "./data-types.ts";
-import { selectFamilyMembers } from "./family-layout.ts";
-import { placementLines } from "./placement.ts";
-import { rangeLabel, rangeOutcomes } from "./range.ts";
-import type { TableMetrics } from "./table-metrics.ts";
-import { arrayIconSet, valueIcon } from "./value-icons.ts";
+import { valueBadge } from "#lib/cell-fill.ts";
+import { buildConditionalRows, type ConditionalRow } from "#lib/conditional.ts";
+import type { FamilyMember, FieldInfo, Row } from "#lib/data-types.ts";
+import { selectFamilyMembers } from "#lib/family-layout.ts";
+import { placementLines } from "#lib/placement.ts";
+import { rangeLabel, rangeOutcomes } from "#lib/range.ts";
+import type { TableMetrics } from "#lib/table-metrics.ts";
+import { arrayIconSet, valueIcon } from "#lib/value-icons.ts";
 
 const ARRAY_CELL_MAX = 250;
 // Placement terms are single unbreakable chips; the longest tag needs its own width.
@@ -182,7 +181,6 @@ function cellWidth(
   field: FieldInfo,
   row: Row,
   measure: Measure,
-  ch: number,
   metrics: TableMetrics,
   familyMembers?: FamilyMember[],
 ): number {
@@ -298,7 +296,7 @@ function measureColumnWidth(
       );
       continue;
     }
-    width = Math.max(width, cellWidth(value, field, row, measure, ch, metrics, labeledFamilyMembers(row)));
+    width = Math.max(width, cellWidth(value, field, row, measure, metrics, labeledFamilyMembers(row)));
   }
   return finishWidth(field, width, ch, nameMaxCh);
 }
@@ -351,7 +349,7 @@ function cachedCellWidth(
     : field.key;
   let width = cache.widths.get(cacheKey);
   if (width === undefined) {
-    width = cellWidth(row[field.key], field, row, measure, ch, metrics, familyMembers);
+    width = cellWidth(row[field.key], field, row, measure, metrics, familyMembers);
     cache.widths.set(cacheKey, width);
   }
   return width;

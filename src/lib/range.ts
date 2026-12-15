@@ -1,6 +1,5 @@
 import { formatNumber } from "#i18n/core.ts";
-
-import type { QueryOp } from "./query/types.ts";
+import type { QueryOp } from "#lib/query/types.ts";
 
 /** One inclusive `[min, max]` interval. */
 type NumericRange = readonly [number, number];
@@ -47,7 +46,7 @@ export function rangeOutcomes(value: unknown): NumericRanges | null {
 
   const intervals = value
     .map(member => (typeof member === "number" ? [member, member] : [member[0], member[1]]) as [number, number])
-    .sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+    .toSorted((left, right) => left[0] - right[0] || left[1] - right[1]);
 
   const merged: [number, number][] = [];
   for (const [min, max] of intervals) {

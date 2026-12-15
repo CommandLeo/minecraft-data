@@ -36,7 +36,7 @@ import {
 } from "#lib/filters.ts";
 import { stateMatchedRow } from "#lib/query/conditional-state.ts";
 import type { QueryContext } from "#lib/query/evaluate.ts";
-import { parseQuery } from "#lib/query/parse.ts";
+import { buildFieldLookup, parseQuery } from "#lib/query/parse.ts";
 import { SuggestionEngine } from "#lib/query/suggest.ts";
 import { supportFieldKeys, type BlockLookup } from "#lib/query/support.ts";
 import type { QueryField, QueryNode, QueryValue } from "#lib/query/types.ts";
@@ -117,6 +117,7 @@ function DatasetView({
 
   const engine = useMemo(() => new SuggestionEngine(viewDataset), [viewDataset]);
   const fieldByKey = useMemo(() => buildFieldMap(dataset.fields), [dataset.fields]);
+  const fieldLookup = useMemo(() => buildFieldLookup(dataset.fields), [dataset.fields]);
   const valueExists = useCallback(
     (field: QueryField, value: QueryValue): boolean => {
       const info = fieldByKey.get(field.key);
@@ -172,11 +173,11 @@ function DatasetView({
   const deferredQuery = useDeferredValue(query);
   const parsed = useMemo(
     () =>
-      parseQuery(deferredQuery, dataset.fields, {
+      parseQuery(deferredQuery, fieldLookup, {
         hasBlock: blockLookup ? id => Boolean(blockLookup(id)) : undefined,
         valueExists,
       }),
-    [deferredQuery, dataset.fields, blockLookup, valueExists],
+    [deferredQuery, fieldLookup, blockLookup, valueExists],
   );
   // Errors are shown once the user leaves the field, so typing is not interrupted by messages.
   const visibleError = searchFocused ? null : parsed.error;
@@ -326,6 +327,7 @@ function DatasetView({
 
   // Recorded once the query rests. The match count is deliberately not a dependency: it only
   // guards the moment the timer arms, and tracking it restarted the timer on filters and settings.
+  // oxlint-disable react-hooks/exhaustive-deps -- match count intentionally guards only when the timer arms
   useEffect(() => {
     if (!deferredQuery.trim() || parsed.error || !parsed.ast || filteredRows.length === 0) return;
     const timer = window.setTimeout(() => {
@@ -334,6 +336,7 @@ function DatasetView({
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [deferredQuery, parsed.error, parsed.ast, name]);
+  // oxlint-enable react-hooks/exhaustive-deps
 
   const errorSuggestion =
     visibleError?.field && !fieldByKey.has(visibleError.field) ? engine.fieldSuggestion(visibleError.field) : null;

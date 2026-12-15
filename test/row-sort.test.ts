@@ -7,13 +7,13 @@ const row = (id: string, health?: unknown): { original: Row } => ({ original: { 
 
 test("ranges sort by their lower then upper bound", () => {
   const rows = [row("dragon", [[40, 100]]), row("horse", [[15, 30]]), row("allay", 20), row("bat", 6)];
-  const sorted = [...rows].sort((left, right) => compareRangeRows(left, right, "health"));
+  const sorted = rows.toSorted((left, right) => compareRangeRows(left, right, "health"));
   expect(sorted.map(item => item.original.id)).toEqual(["bat", "horse", "allay", "dragon"]);
 });
 
 test("sorting compares numbers and puts missing values last", () => {
   const rows = [row("b", 2), row("a", 1), row("c", undefined)];
-  const sorted = [...rows].sort((left, right) => compareRows(left, right, "health"));
+  const sorted = rows.toSorted((left, right) => compareRows(left, right, "health"));
   expect(sorted.map(item => item.original.id)).toEqual(["a", "b", "c"]);
 });
 

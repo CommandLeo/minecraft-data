@@ -1,7 +1,6 @@
 import { t } from "#i18n/core.ts";
-
-import { operatorsForKind } from "./operators.ts";
-import { canonicalSupportTerm, isSupportTerm, normalizeId } from "./support.ts";
+import { operatorsForKind } from "#lib/query/operators.ts";
+import { canonicalSupportTerm, isSupportTerm, normalizeId } from "#lib/query/support.ts";
 import {
   isExpressionStart,
   isKeywordToken,
@@ -9,9 +8,9 @@ import {
   literalValue,
   MAX_QUERY_LENGTH,
   normalizeFieldName,
-} from "./syntax.ts";
-import { tokenize } from "./tokenize.ts";
-import type { InNode, ParsedQuery, QueryField, QueryNode, QueryOp, QueryValue, Token } from "./types.ts";
+} from "#lib/query/syntax.ts";
+import { tokenize } from "#lib/query/tokenize.ts";
+import type { InNode, ParsedQuery, QueryField, QueryNode, QueryOp, QueryValue, Token } from "#lib/query/types.ts";
 
 class ParseFailure extends Error {
   start: number;

@@ -1,4 +1,4 @@
-import type { QueryValue, Token } from "./types.ts";
+import type { QueryValue, Token } from "#lib/query/types.ts";
 
 /** Long enough for real filters, short enough to keep parsing and URLs bounded. */
 export const MAX_QUERY_LENGTH = 2000;

@@ -1,16 +1,18 @@
 import { t } from "#i18n/core.ts";
-
-import type { FieldInfo, Row } from "./data-types.ts";
-import { facetKey, facetLeaves } from "./facets.ts";
-import { walkQuery, type QueryNode } from "./query/types.ts";
+import type { FieldInfo, Row } from "#lib/data-types.ts";
+import { hasSelectedFacet } from "#lib/facets.ts";
+import { walkQuery, type QueryNode } from "#lib/query/types.ts";
 
 export const AUTO_COLUMNS = "auto";
 
 /** Field keys referenced by a query, in first-mention order. */
 export function queryFieldKeys(node: QueryNode | null): string[] {
   const keys: string[] = [];
+  const seen = new Set<string>();
   walkQuery(node, item => {
-    if ((item.type === "compare" || item.type === "in") && !keys.includes(item.field)) keys.push(item.field);
+    if ((item.type !== "compare" && item.type !== "in") || seen.has(item.field)) return;
+    seen.add(item.field);
+    keys.push(item.field);
   });
   return keys;
 }
@@ -40,8 +42,7 @@ export function compileFilters(filters: FilterState, fields: Map<string, FieldIn
 export function matchesCompiledFilters(row: Row, filters: CompiledFilter[]): boolean {
   for (const { field, selected } of filters) {
     if (selected.size === 0) return false;
-    const leaves = facetLeaves(row[field.key], field.range, field.key);
-    if (!leaves.some(item => selected.has(facetKey(item, field.range)))) return false;
+    if (!hasSelectedFacet(row[field.key], selected, field.range, field.key)) return false;
   }
   return true;
 }
@@ -73,7 +74,7 @@ export function defaultVisibility(fields: FieldInfo[]): Record<string, boolean> 
 function defaultVisibleKeys(fields: FieldInfo[]): string[] {
   return fields
     .filter(field => field.key === "name" || field.defaultOrder !== undefined)
-    .sort((a, b) => (a.defaultOrder ?? -1) - (b.defaultOrder ?? -1))
+    .toSorted((a, b) => (a.defaultOrder ?? -1) - (b.defaultOrder ?? -1))
     .map(field => field.key);
 }
 

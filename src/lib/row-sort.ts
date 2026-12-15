@@ -1,8 +1,7 @@
 import { getCollator } from "#i18n/core.ts";
-
-import type { FieldInfo, Row } from "./data-types.ts";
-import { displayValue } from "./query/evaluate.ts";
-import { rangeOutcomes } from "./range.ts";
+import type { FieldInfo, Row } from "#lib/data-types.ts";
+import { displayValue } from "#lib/query/evaluate.ts";
+import { rangeOutcomes } from "#lib/range.ts";
 
 const sortTextCache = new WeakMap<object, string>();
 
@@ -39,7 +38,10 @@ export function compareRangeRows(rowA: { original: Row }, rowB: { original: Row 
 function bounds(value: unknown): { min: number; max: number } | null {
   const ranges = rangeOutcomes(value);
   if (!ranges) return null;
-  return { min: ranges[0][0], max: ranges[ranges.length - 1][1] };
+  const first = ranges[0];
+  const last = ranges[ranges.length - 1];
+  if (!first || !last) return null;
+  return { min: first[0], max: last[1] };
 }
 
 function rowIdentity(row: Row): string {
@@ -90,7 +92,7 @@ export function sortTableRows(rows: readonly Row[], sort: TableSort | null, fiel
   if (!field) return [...rows];
   const compare = field.range ? compareRangeRows : compareRows;
 
-  return [...rows].sort((left, right) => {
+  return rows.toSorted((left, right) => {
     const leftMissing = left[sort.id] === null || left[sort.id] === undefined;
     const rightMissing = right[sort.id] === null || right[sort.id] === undefined;
     if (leftMissing || rightMissing) {

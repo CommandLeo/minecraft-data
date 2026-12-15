@@ -4,7 +4,7 @@ import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import "../../src/styles/index.css";
+import "#styles/index.css";
 
 const manifest = {
   latest: "26.3",
@@ -72,7 +72,7 @@ test("the help panel copies a Markdown reference for an LLM", async () => {
   });
   const writeText = vi.spyOn(navigator.clipboard, "writeText");
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />

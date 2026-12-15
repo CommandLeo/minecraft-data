@@ -21,9 +21,9 @@ const groupBlockRows = (rows: Row[]): Row[] => groupDataset(testDataset("blocks"
 const groupEntityRows = (rows: Row[]): Row[] => groupDataset(testDataset("entities", rows)).rows;
 
 const woodNames = ["Acacia", "Birch", "Cherry", "Dark Oak", "Jungle", "Mangrove", "Oak", "Spruce"];
-const colors = ["White", "Orange", "Magenta", "Yellow", "Lime", "Pink", "Gray", "Black"];
+const colorNames = ["White", "Orange", "Magenta", "Yellow", "Lime", "Pink", "Gray", "Black"];
 
-const rows: Row[] = [
+const baseRows: Row[] = [
   ...woodNames.map(name => ({
     id: `${name.toLowerCase().replaceAll(" ", "_")}_stairs`,
     name: `${name} Stairs`,
@@ -44,7 +44,7 @@ const rows: Row[] = [
 ];
 
 test("groups rows by their trailing family word", () => {
-  const grouped = groupBlockRows(rows);
+  const grouped = groupBlockRows(baseRows);
   const stairs = grouped.find(row => row.rowKey === "family:stairs");
 
   expect(grouped.length).toBe(2);
@@ -98,13 +98,13 @@ test("separates stripped logs and stripped wood from the plain forms", () => {
       "Stripped Crimson Hyphae",
       "Stripped Warped Hyphae",
     ].map(name => ({ id: `${name.toLowerCase().replaceAll(" ", "_")}`, name })),
-  ].map(row => ({ ...row, blockTags: ["logs"] }));
+  ].map(row => ({ id: row.id, name: row.name, blockTags: ["logs"] }));
 
   const grouped = groupBlockRows([...named, { id: "big_dripleaf_stem", name: "Big Dripleaf Stem" }]);
   const keys = grouped
     .map(row => row.rowKey)
     .filter(Boolean)
-    .sort();
+    .toSorted();
   expect(keys).toEqual(["family:log", "family:stripped log", "family:stripped wood", "family:wood"]);
   expect(grouped.find(row => row.rowKey === "family:log")?.family?.members).toHaveLength(10);
   expect(grouped.find(row => row.rowKey === "family:stripped log")?.family?.members).toHaveLength(10);
@@ -195,7 +195,7 @@ test("builds a member row from family aggregates", () => {
 });
 
 test("keeps shared values and keys differing ones by full member name", () => {
-  const stairs = groupBlockRows(rows).find(row => row.rowKey === "family:stairs");
+  const stairs = groupBlockRows(baseRows).find(row => row.rowKey === "family:stairs");
   if (!stairs) expect.unreachable();
 
   expect(stairs.friction).toBe(0.6);
@@ -367,13 +367,13 @@ test("recognized families below the size cutoff stay individual", () => {
 });
 
 test("multi-word forms get their own families", () => {
-  const colors = ["White", "Orange", "Magenta", "Light Blue", "Yellow", "Lime", "Pink", "Gray"];
+  const formColors = ["White", "Orange", "Magenta", "Light Blue", "Yellow", "Lime", "Pink", "Gray"];
   const rows: Row[] = [
-    ...colors.map(name => ({
+    ...formColors.map(name => ({
       id: `${name.toLowerCase().replaceAll(" ", "_")}_terracotta`,
       name: `${name} Terracotta`,
     })),
-    ...colors.map(name => ({
+    ...formColors.map(name => ({
       id: `${name.toLowerCase().replaceAll(" ", "_")}_glazed_terracotta`,
       name: `${name} Glazed Terracotta`,
     })),
@@ -529,7 +529,7 @@ test("groups heads and skulls, leaving the piston head alone", () => {
 });
 
 test("removes straw beds and moss carpets, and groups cakes with candles", () => {
-  const beds = [...colors.map(color => `${color} Bed`), "Straw Bed"];
+  const beds = [...colorNames.map(color => `${color} Bed`), "Straw Bed"];
   const bedRows = groupBlockRows(
     beds.map((name, index) => ({
       id: `bed_${index}`,
@@ -542,9 +542,9 @@ test("removes straw beds and moss carpets, and groups cakes with candles", () =>
   expect(bedRows.some(row => row.name === "Straw Bed")).toBeTruthy();
 
   const candles = [
-    ...colors.map(color => `${color} Candle`),
+    ...colorNames.map(color => `${color} Candle`),
     "Cake with Candle",
-    ...colors.map(color => `Cake with ${color} Candle`),
+    ...colorNames.map(color => `Cake with ${color} Candle`),
   ];
   const candleRows = groupBlockRows(
     candles.map((name, index) => ({
@@ -560,7 +560,7 @@ test("removes straw beds and moss carpets, and groups cakes with candles", () =>
   expect(cakeFamily?.family?.members.length).toBe(9);
   expect(candleRows.every(row => !String(row.name).startsWith("Cake with "))).toBeTruthy();
 
-  const carpets = [...colors.map(color => `${color} Carpet`), "Moss Carpet", "Pale Moss Carpet"];
+  const carpets = [...colorNames.map(color => `${color} Carpet`), "Moss Carpet", "Pale Moss Carpet"];
   const carpetRows = groupBlockRows(
     carpets.map((name, index) => ({
       id: `carpet_${index}`,
@@ -921,7 +921,7 @@ test("splits signs and hanging signs into separate families", () => {
 });
 
 test("separates wall banners from standing banners", () => {
-  const names = colors.flatMap(color => [`${color} Banner`, `${color} Wall Banner`]);
+  const names = colorNames.flatMap(color => [`${color} Banner`, `${color} Wall Banner`]);
 
   const grouped = groupBlockRows(names.map((name, index) => ({ id: `banner_${index}`, name })));
 
@@ -932,7 +932,7 @@ test("separates wall banners from standing banners", () => {
 });
 
 test("family text search matches member names and ids", () => {
-  const stairs = groupBlockRows(rows).find(row => row.rowKey === "family:stairs");
+  const stairs = groupBlockRows(baseRows).find(row => row.rowKey === "family:stairs");
   if (!stairs) expect.unreachable();
 
   expect(matchesText(stairs, "birch")).toBe(true);
@@ -964,7 +964,7 @@ test("grouping a dataset clears cached facets", () => {
   const dataset: Dataset = {
     name: "blocks",
     version: "test",
-    rows,
+    rows: baseRows,
     fields: [],
     facets: new Map([["name", { values: [] }]]),
     mapColors: {},

@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 
+import { BlockEmoji } from "#components/BlockEmoji.tsx";
+import { PlacementConditions } from "#components/PlacementConditions.tsx";
+import { useValueEmojiSets } from "#components/TagBlocksContext.tsx";
 import { formatNumber } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
 import { valueBadge } from "#lib/cell-fill.ts";
@@ -7,10 +10,6 @@ import { lookupMapColor } from "#lib/map-colors.ts";
 import { displayValue } from "#lib/query/evaluate.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
 import { arrayIconSet, valueIcon } from "#lib/value-icons.ts";
-
-import { BlockEmoji } from "./BlockEmoji.tsx";
-import { PlacementConditions } from "./PlacementConditions.tsx";
-import { useValueEmojiSets } from "./TagBlocksContext.tsx";
 
 export type MapColors = Record<string, string>;
 

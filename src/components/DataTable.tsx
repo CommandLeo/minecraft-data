@@ -19,8 +19,21 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 
+import { CellValue } from "#components/CellValue.tsx";
+import { FamilyVariantCell } from "#components/FamilyVariantCell.tsx";
+import { FilterPopover } from "#components/FilterPopover.tsx";
+import { EmojiContext, TagBlocksContext, ValueEmojiContext } from "#components/TagBlocksContext.tsx";
 import { useSettings } from "#hooks/useSettings.tsx";
 import { useI18n } from "#i18n/index.tsx";
 import { cellFillClass } from "#lib/cell-fill.ts";
@@ -37,11 +50,6 @@ import { conditionalFilterSets, orderedFields } from "#lib/filters.ts";
 import { isRangeValue } from "#lib/range.ts";
 import { nextTableSort, sortTableRows, type TableSort } from "#lib/row-sort.ts";
 import { readTableMetrics } from "#lib/table-metrics.ts";
-
-import { CellValue } from "./CellValue.tsx";
-import { FamilyVariantCell } from "./FamilyVariantCell.tsx";
-import { FilterPopover } from "./FilterPopover.tsx";
-import { EmojiContext, TagBlocksContext, ValueEmojiContext } from "./TagBlocksContext.tsx";
 
 // Newer Chromium keeps the header inside the scroller and still sticks it to the page, so the
 // split-axis layout needs no sync at all. Other browsers fall back to a compositor scroll
@@ -117,8 +125,13 @@ export const DataTable = memo(function DataTable({
 }: DataTableProps) {
   const { locale, t } = useI18n();
   const [sorting, setSorting] = useState<TableSort | null>({ id: "name", desc: false });
+  const [sortAnnouncement, setSortAnnouncement] = useState("");
+  const sortingRef = useRef(sorting);
+
   const sortedRows = useMemo(
     () => sortTableRows(rows, sorting, dataset.fields),
+    // Sorting uses the active locale's collator, so a locale change must invalidate the memo.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [dataset.fields, locale, rows, sorting],
   );
 
@@ -132,8 +145,8 @@ export const DataTable = memo(function DataTable({
   const conditionalKey = useMemo(() => {
     if (settings.showAllConditionalValues) return "all";
     return Object.entries(selectedFilters)
-      .map(([key, selected]) => `${key}:${[...selected].sort().join(",")}`)
-      .sort()
+      .map(([key, selected]) => `${key}:${[...selected].toSorted().join(",")}`)
+      .toSorted()
       .join("|");
   }, [selectedFilters, settings.showAllConditionalValues]);
 
@@ -250,6 +263,28 @@ export const DataTable = memo(function DataTable({
     onColumnOrderChange(arrayMove(columnOrder, oldIndex, newIndex));
   }
 
+  const toggleSort = useCallback(
+    (key: string): void => {
+      const next = nextTableSort(sortingRef.current, key);
+      sortingRef.current = next;
+      setSorting(next);
+      const field = dataset.fields.find(item => item.key === key);
+      if (!next) {
+        setSortAnnouncement(t("table.sortCleared"));
+        return;
+      }
+      setSortAnnouncement(
+        t("table.sorted", {
+          field: field?.label ?? key,
+          direction: t(next.desc ? "table.descending" : "table.ascending"),
+          count: rows.length,
+          entry: t("table.entries", { count: rows.length }),
+        }),
+      );
+    },
+    [dataset.fields, rows.length, t],
+  );
+
   function renderHeader(field: FieldInfo) {
     return (
       <SortableHeader
@@ -257,9 +292,9 @@ export const DataTable = memo(function DataTable({
         field={field}
         dataset={dataset}
         sort={sorting?.id === field.key ? sorting : null}
-        onToggleSort={() => setSorting(current => nextTableSort(current, field.key))}
+        onToggleSort={toggleSort}
         filter={filters[field.key]}
-        onFilterChange={filter => onFilterChange(field.key, filter)}
+        onFilterChange={onFilterChange}
       />
     );
   }
@@ -353,23 +388,31 @@ export const DataTable = memo(function DataTable({
     <EmojiContext.Provider value={dataset.emojis}>
       <ValueEmojiContext.Provider value={dataset.emojiSets ?? EMPTY_EMOJI_SETS}>
         <TagBlocksContext.Provider value={dataset.tagBlocks}>
-          <div className="table-area">
+          <div
+            className="table-area"
+            role="region"
+            aria-label={t("table.scrollRegion", { dataset: t(`dataset.${dataset.name}.title`) })}
+          >
+            <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+              {sortAnnouncement}
+            </div>
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <div
                 className={`table-grid${settings.stickyNameColumn ? " is-name-sticky" : ""}${headerMode === "single-axis" ? " is-single-axis" : ""}`}
                 role="table"
                 aria-label={t("table.aria", { dataset: t(`dataset.${dataset.name}.title`) })}
                 aria-rowcount={rows.length + 1}
+                aria-colcount={visibleFields.length}
               >
                 {headerMode === "single-axis" ? (
-                  <div className="table-scroll" ref={bodyScrollRef}>
+                  <div className="table-scroll" ref={bodyScrollRef} tabIndex={0}>
                     {tableHead}
                     {tableBody}
                   </div>
                 ) : (
                   <>
                     {tableHead}
-                    <div className="table-scroll" ref={bodyScrollRef} onScroll={syncHeaderScroll}>
+                    <div className="table-scroll" ref={bodyScrollRef} tabIndex={0} onScroll={syncHeaderScroll}>
                       {tableBody}
                     </div>
                   </>
@@ -507,16 +550,23 @@ interface SortableHeaderProps {
   field: FieldInfo;
   dataset: Dataset;
   sort: TableSort | null;
-  onToggleSort: () => void;
+  onToggleSort: (key: string) => void;
   filter: ColumnFilter | undefined;
-  onFilterChange: (filter: ColumnFilter | undefined) => void;
+  onFilterChange: (key: string, filter: ColumnFilter | undefined) => void;
 }
 
-function SortableHeader({ field, dataset, sort, onToggleSort, filter, onFilterChange }: SortableHeaderProps) {
+const SortableHeader = memo(function SortableHeader({
+  field,
+  dataset,
+  sort,
+  onToggleSort,
+  filter,
+  onFilterChange,
+}: SortableHeaderProps) {
   const { t } = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: field.key });
   const sorted = sort ? (sort.desc ? "desc" : "asc") : false;
-  const ariaSort = sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none";
+  const ariaSort = sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -548,15 +598,25 @@ function SortableHeader({ field, dataset, sort, onToggleSort, filter, onFilterCh
             </Tooltip.Positioner>
           </Portal>
         </Tooltip.Root>
-        <button type="button" className="th-sort" onClick={onToggleSort}>
+        <button
+          type="button"
+          className="th-sort"
+          aria-description={t("table.header.sortable")}
+          onClick={() => onToggleSort(field.key)}
+        >
           <span className="th-label">{field.label}</span>
           <SortIcon direction={sorted} />
         </button>
-        <FilterPopover dataset={dataset} field={field} filter={filter} onChange={onFilterChange} />
+        <FilterPopover
+          dataset={dataset}
+          field={field}
+          filter={filter}
+          onChange={nextFilter => onFilterChange(field.key, nextFilter)}
+        />
       </div>
     </div>
   );
-}
+});
 
 interface DataRowProps extends RowRenderProps {
   row: Row;

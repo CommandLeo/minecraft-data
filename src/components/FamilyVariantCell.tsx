@@ -1,11 +1,10 @@
 import { Fragment } from "react";
 
+import { ConditionalValueView, type MapColors } from "#components/CellParts.tsx";
 import { cellFillClass } from "#lib/cell-fill.ts";
 import type { FieldInfo } from "#lib/data-types.ts";
 import type { FamilyBlock, FamilyFieldLayout, FamilyRowLayout, VariantGroup } from "#lib/family-layout.ts";
 import { groupRowSpans, pathRowSpans } from "#lib/family-layout.ts";
-
-import { ConditionalValueView, type MapColors } from "./CellParts.tsx";
 
 interface FamilyVariantCellProps {
   field: FieldInfo;

@@ -6,9 +6,8 @@ import {
   type ConditionalLeaf,
 } from "#lib/conditional.ts";
 import type { Row } from "#lib/data-types.ts";
-
-import { evaluateQuery, type QueryContext } from "./evaluate.ts";
-import type { QueryNode } from "./types.ts";
+import { evaluateQuery, type QueryContext } from "#lib/query/evaluate.ts";
+import type { QueryNode } from "#lib/query/types.ts";
 
 // Real datasets peak at a few dozen compatible states per row; this only guards future data.
 const MAX_COMBINATIONS = 4096;
@@ -61,8 +60,7 @@ function collectGroups(row: Row, keys: readonly string[]): FieldLeaves[] {
     if (leaves.length > 0) groups.push({ key, value, leaves });
   }
   // Trying the smallest fields first keeps the search shallow.
-  groups.sort((left, right) => left.leaves.length - right.leaves.length);
-  return groups;
+  return groups.toSorted((left, right) => left.leaves.length - right.leaves.length);
 }
 
 /** Every combination of conditional leaves that can describe one real state of the row. */

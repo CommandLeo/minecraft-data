@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 
-import "../../src/styles/index.css";
+import "#styles/index.css";
 
 const manifest = {
   latest: "26.3",
@@ -11,9 +11,9 @@ const manifest = {
 };
 
 const fields = [
-  { key: "name", label: "Name", kind: "string", nullable: false, emoji: true },
-  { key: "id", label: "ID", kind: "string", nullable: false },
-].map(field => ({ ...field, group: "Test" }));
+  { key: "name", label: "Name", kind: "string", nullable: false, emoji: true, group: "Test" },
+  { key: "id", label: "ID", kind: "string", nullable: false, group: "Test" },
+];
 
 const rows = [
   {
@@ -41,7 +41,7 @@ test("a wrapped name centers its emoji vertically", async () => {
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />

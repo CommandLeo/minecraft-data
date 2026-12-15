@@ -1,9 +1,9 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { ArrayCells, ValueWithIcon } from "../../src/components/CellParts.tsx";
-import { ValueEmojiContext } from "../../src/components/TagBlocksContext.tsx";
-import type { FieldInfo } from "../../src/lib/data-types.ts";
+import { ArrayCells, ValueWithIcon } from "#components/CellParts.tsx";
+import { ValueEmojiContext } from "#components/TagBlocksContext.tsx";
+import type { FieldInfo } from "#lib/data-types.ts";
 
 const field: FieldInfo = {
   key: "preferredToolType",

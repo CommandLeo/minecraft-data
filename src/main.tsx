@@ -11,8 +11,7 @@ import { preload } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 import { initializeLocale } from "#i18n/core.ts";
-
-import { router } from "./router.tsx";
+import { router } from "#src/router.tsx";
 
 import "#styles/index.css";
 

@@ -1,7 +1,6 @@
+import { localeDefinition } from "#i18n/locales.ts";
+import type { FieldOverride } from "#i18n/types.ts";
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
-
-import { localeDefinition } from "./locales.ts";
-import type { FieldOverride } from "./types.ts";
 
 function localizeField(dataset: Dataset, field: FieldInfo, locale: string): FieldInfo {
   const definition = localeDefinition(locale);

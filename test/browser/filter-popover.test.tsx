@@ -3,9 +3,9 @@ import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import "../../src/styles/index.css";
-import { FilterPopover } from "../../src/components/FilterPopover.tsx";
-import type { Dataset, FieldInfo } from "../../src/lib/data-types.ts";
+import "#styles/index.css";
+import { FilterPopover } from "#components/FilterPopover.tsx";
+import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 
 const field: FieldInfo = {
   key: "name",

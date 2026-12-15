@@ -1,14 +1,13 @@
 import { getCollator, t } from "#i18n/core.ts";
-
-import type { Dataset, Facet, FacetValue, FieldInfo, Row } from "./data-types.ts";
-import { placementTermLabels } from "./placement.ts";
-import { displayValue } from "./query/evaluate.ts";
-import { isRangeSet, rangeKey, rangeLabel, rangeOutcomes, type NumericRanges } from "./range.ts";
-import { propertyValueLabel } from "./value-labels.ts";
+import type { Dataset, Facet, FacetValue, FieldInfo, Row } from "#lib/data-types.ts";
+import { placementTermLabels } from "#lib/placement.ts";
+import { displayValue } from "#lib/query/evaluate.ts";
+import { isRangeSet, rangeKey, rangeLabel, rangeOutcomes, type NumericRanges } from "#lib/range.ts";
+import { propertyValueLabel } from "#lib/value-labels.ts";
 
 export const BLANK_KEY = "\u0000blank";
 
-export function facetKey(value: unknown, range = false): string {
+function facetKey(value: unknown, range = false): string {
   if (value === null || value === undefined) return BLANK_KEY;
   if (range && isRangeSet(value)) {
     const key = rangeKey(value);
@@ -51,7 +50,33 @@ export function hasSelectedFacet(
   range = false,
   fieldKey?: string,
 ): boolean {
-  return !selected || facetLeaves(value, range, fieldKey).some(item => selected.has(facetKey(item, range)));
+  if (!selected) return true;
+  if (fieldKey === "placementConditions") {
+    const labels = placementTermLabels(value);
+    if (labels.length === 0) return selected.has(facetKey(null, range));
+    return labels.some(item => selected.has(facetKey(item, range)));
+  }
+
+  const matched = matchFacet(value, selected, range);
+  return matched === true || (matched === null && selected.has(facetKey(null, range)));
+}
+
+/** True when a leaf matches, false when leaves exist but none match, null when there are no leaves. */
+function matchFacet(value: unknown, selected: ReadonlySet<string>, range: boolean): boolean | null {
+  if (range && isRangeSet(value)) return selected.has(facetKey(value, range));
+  if (Array.isArray(value)) return matchLeaves(value, selected, range);
+  if (value !== null && typeof value === "object") return matchLeaves(Object.values(value), selected, range);
+  return selected.has(facetKey(value, range));
+}
+
+function matchLeaves(values: readonly unknown[], selected: ReadonlySet<string>, range: boolean): boolean | null {
+  let sawLeaf = false;
+  for (const value of values) {
+    const matched = matchFacet(value, selected, range);
+    if (matched === true) return true;
+    if (matched === false) sawLeaf = true;
+  }
+  return sawLeaf ? false : null;
 }
 
 function facetLabel(value: unknown, fieldKey: string): string {
@@ -85,15 +110,18 @@ export function buildFacet(rows: Row[], field: FieldInfo): Facet {
     }
   }
 
-  const values: FacetValue[] = [...counts.entries()].map(([key, entry]) => ({
-    key,
-    value: entry.value,
-    label: entry.ranges ? rangeLabel(entry.ranges) : facetLabel(entry.value, field.key),
-    ...(entry.ranges ? { ranges: entry.ranges } : {}),
-    count: entry.count,
-  }));
+  const values: FacetValue[] = [...counts.entries()].map(([key, entry]) => {
+    const value: FacetValue = {
+      key,
+      value: entry.value,
+      label: entry.ranges ? rangeLabel(entry.ranges) : facetLabel(entry.value, field.key),
+      count: entry.count,
+    };
+    if (entry.ranges) value.ranges = entry.ranges;
+    return value;
+  });
 
-  values.sort((a, b) => {
+  const sorted = values.toSorted((a, b) => {
     if (a.key === BLANK_KEY) return 1;
     if (b.key === BLANK_KEY) return -1;
     const left = a.ranges ? a.ranges[0]?.[0] : a.value;
@@ -103,7 +131,7 @@ export function buildFacet(rows: Row[], field: FieldInfo): Facet {
     return getCollator().compare(a.label, b.label);
   });
 
-  return { values };
+  return { values: sorted };
 }
 
 export function getFacet(dataset: Dataset, field: FieldInfo): Facet {

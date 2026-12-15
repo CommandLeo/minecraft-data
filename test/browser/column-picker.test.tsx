@@ -3,9 +3,9 @@ import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import "../../src/styles/index.css";
-import { ColumnPicker } from "../../src/components/ColumnPicker.tsx";
-import type { FieldInfo } from "../../src/lib/data-types.ts";
+import "#styles/index.css";
+import { ColumnPicker } from "#components/ColumnPicker.tsx";
+import type { FieldInfo } from "#lib/data-types.ts";
 
 const fields: FieldInfo[] = [
   { key: "name", label: "Name", group: "Identity", kind: "string", nullable: false },

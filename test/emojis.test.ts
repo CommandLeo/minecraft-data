@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { linkEntitySprites } from "../scripts/emojis.ts";
+import { linkEntitySprites } from "#scripts/emojis.ts";
 
 const bucket = [
   { id: "horse", file: "File:EntitySprite creamy-horse.png" },

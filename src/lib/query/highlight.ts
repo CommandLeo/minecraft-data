@@ -1,9 +1,8 @@
 import type { FieldInfo } from "#lib/data-types.ts";
-
-import type { SuggestionEngine } from "./suggest.ts";
-import { isSupportTerm } from "./support.ts";
-import { fieldBeforeList, isKeywordWord, isLiteralWord, normalizeFieldName } from "./syntax.ts";
-import type { Token } from "./types.ts";
+import type { SuggestionEngine } from "#lib/query/suggest.ts";
+import { isSupportTerm } from "#lib/query/support.ts";
+import { fieldBeforeList, isKeywordWord, isLiteralWord, normalizeFieldName } from "#lib/query/syntax.ts";
+import type { Token } from "#lib/query/types.ts";
 
 export function tokenClass(
   token: Token,

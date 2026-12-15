@@ -1,7 +1,6 @@
 import type { DatasetName, FieldMeta } from "#data/fields.ts";
-
-import type { QueryField, QueryValue } from "./query/types.ts";
-import type { NumericRanges } from "./range.ts";
+import type { QueryField, QueryValue } from "#lib/query/types.ts";
+import type { NumericRanges } from "#lib/range.ts";
 
 export interface FieldInfo extends FieldMeta {
   label: string;

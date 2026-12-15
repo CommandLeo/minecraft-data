@@ -62,7 +62,7 @@ export function DatasetSkeleton({ title, version }: { title: string; version: st
           </div>
           {Array.from({ length: 9 }, (_, row) => (
             <div className="skeleton-row" key={row}>
-              {Array.from({ length: 6 }, (_, column) => (
+              {Array.from({ length: 6 }, (_cell, column) => (
                 <div className="skeleton-cell" key={column}>
                   <span className="skeleton skeleton-value" />
                 </div>

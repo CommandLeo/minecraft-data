@@ -1,13 +1,13 @@
-import en from "./langs/en.ts";
-import type { Catalog, LocaleDefinition } from "./types.ts";
+import en from "#i18n/langs/en.ts";
+import type { Catalog, LocaleDefinition } from "#i18n/types.ts";
 
 /**
  * The default language is bundled; every other language is a lazy chunk. Add one with
- * `{ locale: "it-IT", load: () => import("./langs/it-IT.ts") }`. The file default-exports a
+ * `{ locale: "it-IT", load: () => import("#i18n/langs/it-IT.ts") }`. The file default-exports a
  * plain object; LocaleDefinition is checked here, so language files need no type import.
  * The picker derives its label from the locale tag until the file loads.
  */
-export interface LocaleEntry {
+interface LocaleEntry {
   locale: string;
   load?: () => Promise<{ default: LocaleDefinition }>;
 }
@@ -17,7 +17,7 @@ export const defaultDefinition: LocaleDefinition = en;
 
 export const LOCALES: readonly LocaleEntry[] = [
   { locale: defaultDefinition.locale },
-  { locale: "zh-CN", load: () => import("./langs/zh-CN.ts") },
+  { locale: "zh-CN", load: () => import("#i18n/langs/zh-CN.ts") },
 ];
 
 const STORAGE_KEY = "mcd:locale";

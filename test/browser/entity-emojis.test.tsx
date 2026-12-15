@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ClientThemeProvider } from "@wrksz/themes/client";
 import { afterEach, expect, test, vi } from "vitest";
 
-import "../../src/styles/index.css";
+import "#styles/index.css";
 
 const manifest = {
   latest: "26.3",
@@ -11,9 +11,9 @@ const manifest = {
 };
 
 const fields = [
-  { key: "name", label: "Name", kind: "string", nullable: false },
-  { key: "id", label: "ID", kind: "string", nullable: false },
-].map(field => ({ ...field, group: "Identity" }));
+  { key: "name", label: "Name", kind: "string", nullable: false, group: "Identity" },
+  { key: "id", label: "ID", kind: "string", nullable: false, group: "Identity" },
+];
 
 const rows = [
   { id: "zombie_villager", name: "Zombie Villager" },
@@ -35,7 +35,7 @@ async function renderEntities(entityManifest: Record<string, unknown>) {
     return new Response("not found", { status: 404 });
   });
 
-  const { router } = await import("../../src/router.tsx");
+  const { router } = await import("#src/router.tsx");
   render(
     <ClientThemeProvider>
       <RouterProvider router={router} />
