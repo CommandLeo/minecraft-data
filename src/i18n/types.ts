@@ -26,6 +26,8 @@ export interface LocaleDefinition {
   messages: Catalog;
   /** Messages with inline code, kept as tokens instead of markup strings. */
   rich?: Partial<Record<RichKey, RichMessage>>;
+  /** Value label translations keyed by field key and raw value; `*` holds labels shared across fields. */
+  values?: Record<string, Record<string, string>>;
   /** English group name to its translation. */
   fieldGroups: Record<string, string>;
   /** Overrides keyed by the dataset's field keys; an unknown key is a type error. */

@@ -97,7 +97,7 @@ test("humanized labels match their underlying ids", () => {
   expect(fieldValueExists(data, mapColor, "Light Gray")).toBe(true);
   expect(fieldValueExists(data, mapColor, "color_light_gray")).toBe(true);
   expect(fieldValueExists(data, instrument, "Bass Drum")).toBe(true);
-  expect(fieldValueExists(data, pushReaction, "Immovable")).toBe(true);
+  expect(fieldValueExists(data, pushReaction, "Immoveable")).toBe(true);
 });
 
 test("ids match the dataset case-insensitively and names match too", () => {

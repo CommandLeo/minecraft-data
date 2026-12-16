@@ -1,17 +1,13 @@
-import { t, type MessageKey } from "#i18n/core.ts";
+import type { DatasetFieldKey } from "#data/fields.ts";
+import { getLocale } from "#i18n/core.ts";
+import { localeDefinition } from "#i18n/locales.ts";
 
-/** Enum-like property values that have a display label distinct from the query value. */
-const VALUE_KEYS: Record<string, Record<string, MessageKey>> = {
-  rarity: {
-    common: "value.rarity.common",
-    uncommon: "value.rarity.uncommon",
-    rare: "value.rarity.rare",
-    epic: "value.rarity.epic",
-  },
-};
+type LabelField = DatasetFieldKey<"blocks"> | DatasetFieldKey<"items"> | DatasetFieldKey<"entities">;
 
-/** Id-like fields whose display text is the value title-cased with underscores as spaces. */
-const ID_LABEL_FIELDS = new Set([
+/** Fields whose display text falls back to the title-cased id with underscores as spaces. */
+const LABEL_FIELDS = new Set<LabelField>([
+  "rarity",
+  "sticky",
   "soundType",
   "instrument",
   "pushReaction",
@@ -21,23 +17,30 @@ const ID_LABEL_FIELDS = new Set([
   "mapColor",
   "sulfurCubeArchetype",
   "mobCategory",
+  "outerCollisionSide",
+  "collisionSide",
+  "redirectsRedstoneDust",
 ]);
 
-const ID_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
+const EN_LABEL_OVERRIDES: Partial<Record<LabelField, Record<string, string>>> = {
   instrument: { basedrum: "Bass Drum" },
-  pushReaction: { immoveable: "Immovable" },
 };
 
+function isLabelField(fieldKey: string): fieldKey is LabelField {
+  return LABEL_FIELDS.has(fieldKey as LabelField);
+}
+
 function titleCase(text: string): string {
-  return text.replace(/(^|\s)(\S)/g, (_, space: string, char: string) => `${space}${char.toUpperCase()}`);
+  return text.replace(/(^|\s)\S/g, match => match.toUpperCase());
 }
 
 export function propertyValueLabel(fieldKey: string, value: string): string | undefined {
+  if (!isLabelField(fieldKey)) return undefined;
   const lower = value.toLowerCase();
-  const key = VALUE_KEYS[fieldKey]?.[lower];
-  if (key) return t(key);
-  if (!ID_LABEL_FIELDS.has(fieldKey)) return undefined;
-  const override = ID_LABEL_OVERRIDES[fieldKey]?.[lower];
+  const values = localeDefinition(getLocale()).values;
+  const translated = values?.[fieldKey]?.[lower] ?? values?.["*"]?.[lower];
+  if (translated) return translated;
+  const override = EN_LABEL_OVERRIDES[fieldKey]?.[lower];
   if (override) return override;
   const text = fieldKey === "mapColor" ? lower.replace(/^color_/, "") : lower;
   return titleCase(text.replaceAll("_", " "));

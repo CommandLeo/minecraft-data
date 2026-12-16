@@ -184,7 +184,7 @@ test("value comparisons accept overridden display labels", () => {
   ];
   const row = { id: "note", instrument: "basedrum", pushReaction: "immoveable" };
   const instrument = parseQuery('instrument = "Bass Drum"', labelFields);
-  const pushReaction = parseQuery('pushReaction = "Immovable"', labelFields);
+  const pushReaction = parseQuery('pushReaction = "Immoveable"', labelFields);
   expect(instrument.error).toBe(null);
   expect(pushReaction.error).toBe(null);
   expect(evaluateQuery(instrument.ast!, row)).toBe(true);

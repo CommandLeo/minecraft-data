@@ -45,11 +45,6 @@ export default {
     "common.yes": "Yes",
     "common.no": "No",
     "common.unknown": "unknown",
-    "value.sticky.partial": "Partial",
-    "value.rarity.common": "Common",
-    "value.rarity.uncommon": "Uncommon",
-    "value.rarity.rare": "Rare",
-    "value.rarity.epic": "Epic",
 
     "menu.more": "More actions",
     "menu.copyUrl": "Copy URL",

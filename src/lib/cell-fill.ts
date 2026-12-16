@@ -29,7 +29,12 @@ export function valueBadge(value: unknown, fieldKey: string): ValueBadge | null 
     };
   }
   if (fieldKey === "sticky" && value === "partial") {
-    return { className: "cell-bool", dataValue: "partial", label: t("value.sticky.partial"), fill: "partial" };
+    return {
+      className: "cell-bool",
+      dataValue: "partial",
+      label: propertyValueLabel(fieldKey, value) ?? value,
+      fill: "partial",
+    };
   }
   return null;
 }
