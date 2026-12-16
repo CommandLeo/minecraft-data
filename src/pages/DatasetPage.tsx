@@ -5,9 +5,11 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, us
 import { ColumnPicker } from "#components/ColumnPicker.tsx";
 import { DatasetMenu } from "#components/DatasetMenu.tsx";
 import { DataTable } from "#components/DataTable.tsx";
+import { NameMapsProvider } from "#components/NameMapsContext.tsx";
 import { QueryPreview } from "#components/QueryPreview.tsx";
 import { SearchBar, type SearchBarHandle } from "#components/SearchBar.tsx";
 import type { DatasetName } from "#data/fields.ts";
+import { useNameMaps } from "#hooks/useNameMaps.ts";
 import { useSettings } from "#hooks/useSettings.tsx";
 import { localizeDataset } from "#i18n/fields.ts";
 import { useI18n } from "#i18n/index.tsx";
@@ -98,6 +100,7 @@ function DatasetView({
   onFiltersChange: (filters: string | undefined) => void;
 }) {
   const { locale, t } = useI18n();
+  const names = useNameMaps(sourceDataset.version);
   const dataset = useMemo(() => localizeDataset(sourceDataset, locale), [sourceDataset, locale]);
   const { settings } = useSettings();
   const [query, setQuery] = useState(queryFromUrl);
@@ -115,7 +118,8 @@ function DatasetView({
   const grouped = (name === "blocks" || name === "entities") && settings.groupFamilies;
   const viewDataset = useMemo(() => (grouped ? groupDataset(dataset) : dataset), [dataset, grouped]);
 
-  const engine = useMemo(() => new SuggestionEngine(viewDataset), [viewDataset]);
+  const engine = useMemo(() => new SuggestionEngine(viewDataset, names), [viewDataset, names]);
+  const nameLookup = useMemo(() => ({ dataset: name, names }), [name, names]);
   const fieldByKey = useMemo(() => buildFieldMap(dataset.fields), [dataset.fields]);
   const fieldLookup = useMemo(() => buildFieldLookup(dataset.fields), [dataset.fields]);
   const valueExists = useCallback(
@@ -488,18 +492,20 @@ function DatasetView({
         }
       />
 
-      <DataTable
-        dataset={viewDataset}
-        grouped={grouped}
-        rows={displayRows}
-        filters={filters}
-        columnVisibility={activeSelection.visibility}
-        columnOrder={activeSelection.order}
-        onColumnOrderChange={changeColumnOrder}
-        onFilterChange={changeFilter}
-        onClear={clearAll}
-        memberFilter={memberFilter}
-      />
+      <NameMapsProvider value={nameLookup}>
+        <DataTable
+          dataset={viewDataset}
+          grouped={grouped}
+          rows={displayRows}
+          filters={filters}
+          columnVisibility={activeSelection.visibility}
+          columnOrder={activeSelection.order}
+          onColumnOrderChange={changeColumnOrder}
+          onFilterChange={changeFilter}
+          onClear={clearAll}
+          memberFilter={memberFilter}
+        />
+      </NameMapsProvider>
     </section>
   );
 }

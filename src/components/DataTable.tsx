@@ -33,6 +33,7 @@ import {
 import { CellValue } from "#components/CellValue.tsx";
 import { FamilyVariantCell } from "#components/FamilyVariantCell.tsx";
 import { FilterPopover } from "#components/FilterPopover.tsx";
+import { useNameLookup } from "#components/NameMapsContext.tsx";
 import { EmojiContext, TagBlocksContext, ValueEmojiContext } from "#components/TagBlocksContext.tsx";
 import { useSettings } from "#hooks/useSettings.tsx";
 import { useI18n } from "#i18n/index.tsx";
@@ -47,6 +48,7 @@ import type { Dataset, FamilyMember, FieldInfo, Row } from "#lib/data-types.ts";
 import { layoutFamilyRow } from "#lib/family-layout.ts";
 import type { ColumnFilter, FilterState } from "#lib/filters.ts";
 import { conditionalFilterSets, orderedFields } from "#lib/filters.ts";
+import { localizedName } from "#lib/names.ts";
 import { isRangeValue } from "#lib/range.ts";
 import { nextTableSort, sortTableRows, type TableSort } from "#lib/row-sort.ts";
 import { readTableMetrics } from "#lib/table-metrics.ts";
@@ -124,6 +126,7 @@ export const DataTable = memo(function DataTable({
   memberFilter,
 }: DataTableProps) {
   const { locale, t } = useI18n();
+  const { names } = useNameLookup();
   const [sorting, setSorting] = useState<TableSort | null>({ id: "name", desc: false });
   const [sortAnnouncement, setSortAnnouncement] = useState("");
   const sortingRef = useRef(sorting);
@@ -182,8 +185,11 @@ export const DataTable = memo(function DataTable({
 
     const fitRows = settings.fitColumnsToFilter && rows.length > 0;
     const widthRows = fitRows ? rows : dataset.rows;
-    const key = `${font}|${fontsReady}|${locale}`;
+    const key = `${font}|${fontsReady}|${locale}|${names ? "names" : "raw"}`;
     const metricsKey = JSON.stringify(metrics);
+    const localizeName = names
+      ? (id: string, fallback: string) => localizedName(dataset.name, id, names, fallback)
+      : undefined;
     return {
       columnWidths: measureColumnWidthsCached(
         visibleFields,
@@ -194,11 +200,22 @@ export const DataTable = memo(function DataTable({
         metrics,
         fitRows ? memberFilter : undefined,
         dataset.name === "entities" ? ENTITY_NAME_MAX_CH : undefined,
+        localizeName,
       ),
       // Over the rendered rows, so every subtable reserves only its own condition and value widths.
       conditionalWidths: conditionalWidthsByField(visibleFields, rows, measure, metrics, key, metricsKey),
     };
-  }, [dataset.name, dataset.rows, fontsReady, locale, memberFilter, rows, settings.fitColumnsToFilter, visibleFields]);
+  }, [
+    dataset.name,
+    dataset.rows,
+    fontsReady,
+    locale,
+    memberFilter,
+    names,
+    rows,
+    settings.fitColumnsToFilter,
+    visibleFields,
+  ]);
 
   const gridTemplate = columnWidths.map(width => `${width}px`).join(" ");
 

@@ -1,10 +1,12 @@
 import { Fragment } from "react";
 
 import { ConditionLabel, ConditionalValueView, type MapColors } from "#components/CellParts.tsx";
+import { useNameLookup } from "#components/NameMapsContext.tsx";
 import { cellFillClass } from "#lib/cell-fill.ts";
 import type { FieldInfo } from "#lib/data-types.ts";
 import type { FamilyBlock, FamilyFieldLayout, FamilyRowLayout, VariantGroup } from "#lib/family-layout.ts";
 import { groupRowSpans, pathRowSpans } from "#lib/family-layout.ts";
+import { localizedName } from "#lib/names.ts";
 
 interface FamilyVariantCellProps {
   field: FieldInfo;
@@ -22,6 +24,7 @@ export function FamilyVariantCell({
   fillCellBackground,
   compress,
 }: FamilyVariantCellProps & { compress: boolean }) {
+  const { dataset, names } = useNameLookup();
   if (fieldLayout.stateDepth === 0) {
     return (
       <SharedValueCell
@@ -69,7 +72,7 @@ export function FamilyVariantCell({
               className={`variant-name${nameIndex < run.length - 1 ? " is-continued" : ""}${familyEnd && nameIndex === run.length - 1 ? " is-family-end" : ""}`}
               style={{ gridColumn: 1, gridRow: `${block.start + 1} / span ${block.span}` }}
             >
-              {block.member.name}
+              {localizedName(dataset, block.member.id, names, block.member.name)}
             </div>
           ))}
           {groups.map((group, groupIndex) => {
@@ -114,6 +117,7 @@ export function FamilyVariantCell({
 
 // Scalar/array properties list only the variants that share each value.
 function SharedValueCell({ field, layout, fieldLayout, mapColors, fillCellBackground }: FamilyVariantCellProps) {
+  const { dataset, names } = useNameLookup();
   const runs: { start: number; end: number; blocks: FamilyBlock[]; value: unknown }[] = [];
 
   for (const block of layout.blocks) {
@@ -145,7 +149,7 @@ function SharedValueCell({ field, layout, fieldLayout, mapColors, fillCellBackgr
                 className={`variant-name${blockIndex < run.blocks.length - 1 ? " is-continued" : ""}${run.end === layout.totalRows && blockIndex === run.blocks.length - 1 ? " is-family-end" : ""}`}
                 style={{ gridColumn: 1, gridRow: `${block.start + 1} / span ${block.span}` }}
               >
-                {block.member.name}
+                {localizedName(dataset, block.member.id, names, block.member.name)}
               </div>
             ))}
           <div

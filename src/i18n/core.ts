@@ -93,15 +93,15 @@ export function initializeLocale(): Promise<void> {
   return initialization;
 }
 
-/** Loads the chunk first, so listeners never re-render with a half-loaded language. */
-export async function setLocale(locale: string): Promise<boolean> {
+/** Loads the chunk and any locale-dependent data first, so listeners never re-render with a half-loaded language. */
+export async function setLocale(locale: string, prepare?: () => Promise<void>): Promise<boolean> {
   if (!isLocale(locale)) return false;
   if (locale === activeLocale) return true;
 
   const request = ++localeRequest;
   let definition: LocaleDefinition;
   try {
-    definition = await loadDefinition(locale);
+    [definition] = await Promise.all([loadDefinition(locale), prepare?.()]);
   } catch (error) {
     console.error(`Could not load the ${locale} language.`, error);
     return false;

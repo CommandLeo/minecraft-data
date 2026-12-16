@@ -7,6 +7,7 @@ import { DialogPanel } from "#components/DialogPanel.tsx";
 import { useSettings } from "#hooks/useSettings.tsx";
 import { LOCALES, useI18n } from "#i18n/index.tsx";
 import { localeLabel } from "#i18n/locales.ts";
+import { preloadActiveNames } from "#lib/dataset.ts";
 
 export function SettingsDialog() {
   const { settings, update } = useSettings();
@@ -51,7 +52,7 @@ export function SettingsDialog() {
             onChange={async event => {
               const next = event.target.value;
               setPendingLocale(next);
-              await setLocale(next);
+              await setLocale(next, () => preloadActiveNames(next));
               setPendingLocale(null);
             }}
           >

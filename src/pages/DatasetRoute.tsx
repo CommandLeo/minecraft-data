@@ -9,10 +9,10 @@ import {
 import { useCallback } from "react";
 
 import { DATASET_ROUTES, type DatasetName } from "#data/fields.ts";
-import { t } from "#i18n/core.ts";
+import { getLocale, t } from "#i18n/core.ts";
 import { useI18n } from "#i18n/index.tsx";
 import type { Dataset } from "#lib/data-types.ts";
-import { loadDataset, loadManifest } from "#lib/dataset.ts";
+import { loadDataset, loadManifest, loadNames, setActiveDatasetVersion } from "#lib/dataset.ts";
 import { MAX_FILTERS_LENGTH } from "#lib/filters.ts";
 import { datasetPath, resolveVersion } from "#lib/manifest.ts";
 import { MAX_QUERY_LENGTH } from "#lib/query/syntax.ts";
@@ -47,7 +47,9 @@ export async function loadDatasetRoute(name: DatasetName, requested: string | un
   const version = resolveVersion(manifest, requested) ?? manifest.latest;
   const path = datasetPath(manifest, version, name);
   if (!path) throw new Error(t("error.noData", { dataset: name, version }));
-  return { dataset: await loadDataset(version, name, path), version };
+  setActiveDatasetVersion(version);
+  const [dataset] = await Promise.all([loadDataset(version, name, path), loadNames(version, getLocale())]);
+  return { dataset, version };
 }
 
 function DatasetRoutePage({ name }: { name: DatasetName }) {

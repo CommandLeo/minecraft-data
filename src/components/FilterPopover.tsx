@@ -5,11 +5,13 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check, Filter, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useNameLookup } from "#components/NameMapsContext.tsx";
 import { useI18n } from "#i18n/index.tsx";
 import type { Dataset, FieldInfo } from "#lib/data-types.ts";
 import { getFacet } from "#lib/facets.ts";
 import type { ColumnFilter } from "#lib/filters.ts";
 import { createFuse } from "#lib/fuzzy.ts";
+import { localizeNameFacet } from "#lib/names.ts";
 
 interface FilterPopoverProps {
   dataset: Dataset;
@@ -89,7 +91,12 @@ function FilterPanel({
 }) {
   const [search, setSearch] = useState("");
   const { t, formatNumber } = useI18n();
-  const facet = useMemo(() => getFacet(dataset, field), [dataset, field]);
+  const { names } = useNameLookup();
+  const baseFacet = useMemo(() => getFacet(dataset, field), [dataset, field]);
+  const facet = useMemo(
+    () => (field.key === "name" ? localizeNameFacet(dataset, baseFacet, names) : baseFacet),
+    [baseFacet, dataset, field.key, names],
+  );
   const valueFuse = useMemo(
     () =>
       createFuse(facet.values, [

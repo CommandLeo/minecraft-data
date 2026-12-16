@@ -17,7 +17,7 @@ export { LOCALES } from "#i18n/locales.ts";
 
 interface I18n {
   locale: string;
-  setLocale: (locale: string) => Promise<boolean>;
+  setLocale: (locale: string, prepare?: () => Promise<void>) => Promise<boolean>;
   t: (key: MessageKey, params?: Params) => string;
   formatNumber: (value: number) => string;
   rich: (key: MessageKey, params: Record<string, ReactNode | string | number>) => ReactNode;

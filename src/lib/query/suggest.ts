@@ -1,8 +1,9 @@
 import Fuse, { type FuseResult } from "fuse.js";
 
 import { t, type MessageKey } from "#i18n/core.ts";
-import type { Dataset, FacetValue, FieldInfo } from "#lib/data-types.ts";
+import type { Dataset, Facet, FacetValue, FieldInfo } from "#lib/data-types.ts";
 import { BLANK_KEY, getFacet } from "#lib/facets.ts";
+import { localizeNameFacet, localizedName, type NameMaps } from "#lib/names.ts";
 import { operatorsForKind } from "#lib/query/operators.ts";
 import { buildFieldLookup } from "#lib/query/parse.ts";
 import { isSupportTerm, normalizeId } from "#lib/query/support.ts";
@@ -47,6 +48,7 @@ interface FieldSearchItem {
 interface BlockSearchItem {
   id: string;
   name: string;
+  english: string;
 }
 
 const SUPPORT_DETAILS: Record<SupportTerm, MessageKey> = {
@@ -73,16 +75,19 @@ const OPERATOR_LABELS: Record<QueryOp | "IN", MessageKey> = {
 
 export class SuggestionEngine {
   private readonly dataset: Dataset;
+  private readonly names: NameMaps | null;
   private readonly fieldFuse: Fuse<FieldSearchItem>;
   private readonly fieldMap: Map<string, FieldInfo>;
   private readonly defaultFields: FieldInfo[];
   private readonly valueFuses = new Map<string, Fuse<FacetValue>>();
+  private readonly facets = new Map<string, Facet>();
   private readonly blocks: BlockSearchItem[] = [];
   private readonly blockIds: Set<string>;
   private readonly blockFuse: Fuse<BlockSearchItem>;
 
-  constructor(dataset: Dataset) {
+  constructor(dataset: Dataset, names: NameMaps | null = null) {
     this.dataset = dataset;
+    this.names = names;
     this.fieldMap = buildFieldLookup(dataset.fields);
     this.defaultFields = dataset.fields.toSorted(
       (a, b) =>
@@ -116,10 +121,14 @@ export class SuggestionEngine {
         blocks.set(row.id, String(row.name ?? row.id));
       }
     }
-    this.blocks = [...blocks].map(([id, name]) => ({ id, name }));
+    this.blocks = [...blocks].map(([id, name]) => ({
+      id,
+      name: localizedName(dataset.name, id, names, name),
+      english: name,
+    }));
     this.blockIds = new Set(this.blocks.map(block => block.id.toLowerCase()));
     this.blockFuse = new Fuse(this.blocks, {
-      keys: ["id", "name"],
+      keys: ["id", "name", "english"],
       threshold: 0.38,
       ignoreLocation: true,
       includeScore: true,
@@ -326,7 +335,7 @@ export class SuggestionEngine {
   }
 
   private valueSuggestions(field: FieldInfo, needle: string): Suggestion[] {
-    const values = getFacet(this.dataset, field).values.filter(value => value.key !== BLANK_KEY && !value.ranges);
+    const values = this.facet(field).values.filter(value => value.key !== BLANK_KEY && !value.ranges);
     if (values.length === 0) {
       if (!field.nullable) return [];
       return withGroupTotal(
@@ -425,11 +434,21 @@ export class SuggestionEngine {
     return [...operators, "IN"];
   }
 
+  private facet(field: FieldInfo): Facet {
+    let facet = this.facets.get(field.key);
+    if (!facet) {
+      facet = getFacet(this.dataset, field);
+      if (field.key === "name") facet = localizeNameFacet(this.dataset, facet, this.names);
+      this.facets.set(field.key, facet);
+    }
+    return facet;
+  }
+
   private valueFuse(field: FieldInfo): Fuse<FacetValue> {
     let fuse = this.valueFuses.get(field.key);
     if (!fuse) {
       fuse = new Fuse(
-        getFacet(this.dataset, field).values.filter(value => value.key !== BLANK_KEY && !value.ranges),
+        this.facet(field).values.filter(value => value.key !== BLANK_KEY && !value.ranges),
         {
           keys: ["label", { name: "value", getFn: item => (typeof item.value === "string" ? item.value : "") }],
           threshold: 0.36,

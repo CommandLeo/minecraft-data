@@ -11,6 +11,7 @@ import { preload } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 import { initializeLocale } from "#i18n/core.ts";
+import { loadEmojis, loadManifest } from "#lib/dataset.ts";
 import { router } from "#src/router.tsx";
 
 import "#styles/index.css";
@@ -19,6 +20,10 @@ import "#styles/index.css";
 for (const url of [sansUrl, mono400Url, mono500Url]) {
   preload(url, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 }
+
+// Warm the manifest and emoji maps while a lazy language chunk is loading.
+void loadManifest().catch(() => {});
+void loadEmojis();
 
 // A saved non-default language is a lazy chunk; render once it is ready to avoid an English flash.
 void initializeLocale().then(() => {

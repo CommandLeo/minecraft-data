@@ -22,6 +22,7 @@ const COLUMN_BUFFER = 4; // canvas and DOM text metrics differ by a few tenths o
 
 type Measure = (text: string) => number;
 type MemberFilter = (row: Row, member: FamilyMember) => boolean;
+type LocalizeName = (id: string, fallback: string) => string;
 
 function cellPadding(metrics: TableMetrics): number {
   return metrics.cellPadX * 2 + metrics.cellBorder;
@@ -185,9 +186,10 @@ function cellWidth(
   measure: Measure,
   metrics: TableMetrics,
   familyMembers?: FamilyMember[],
+  localizeName?: LocalizeName,
 ): number {
   const padding = cellPadding(metrics);
-  const variant = sharedVariantWidth(value, field, row, measure, metrics, familyMembers);
+  const variant = sharedVariantWidth(value, field, row, measure, metrics, familyMembers, localizeName);
 
   if (value === null || value === undefined) {
     const text = field.key === "placementConditions" && value === null ? t("common.unknown") : "—";
@@ -214,7 +216,10 @@ function cellWidth(
   if (typeof value === "object") return conditionalWidth(value as Record<string, unknown>, field, measure, metrics);
 
   const text = String(value);
-  const label = propertyValueLabel(field.key, text) ?? text;
+  const label =
+    field.key === "name" && typeof row.id === "string" && localizeName
+      ? localizeName(row.id, text)
+      : (propertyValueLabel(field.key, text) ?? text);
   const rarity =
     field.key === "rarity" ? Math.max(0, metrics.boolMinWidth - (measure(label) + metrics.boolPadX * 2)) : 0;
   const icon = valueIcon(field.key, text) ? metrics.blockEmoji : 0;
@@ -232,13 +237,17 @@ function sharedVariantWidth(
   measure: Measure,
   metrics: TableMetrics,
   familyMembers?: FamilyMember[],
+  localizeName?: LocalizeName,
 ): number {
   if (!familyMembers || !row.family || field.key === "name" || field.key === "id") return 0;
   if (row.family.variantFields?.includes(field.key)) return 0;
   if (value !== null && typeof value === "object") return 0;
 
   let width = 0;
-  for (const member of familyMembers) width = Math.max(width, measure(member.name));
+  for (const member of familyMembers) {
+    const name = localizeName ? localizeName(member.id, member.name) : member.name;
+    width = Math.max(width, measure(name));
+  }
   return width + subcellPadding(metrics);
 }
 
@@ -262,8 +271,9 @@ export function measureColumnWidths(
   ch: number,
   metrics: TableMetrics,
   nameMaxCh = NAME_MAX_CH,
+  localizeName?: LocalizeName,
 ): number[] {
-  return fields.map(field => measureColumnWidth(field, rows, measure, ch, metrics, nameMaxCh));
+  return fields.map(field => measureColumnWidth(field, rows, measure, ch, metrics, nameMaxCh, localizeName));
 }
 
 function finishWidth(field: FieldInfo, width: number, ch: number, nameMaxCh: number): number {
@@ -284,6 +294,7 @@ function measureColumnWidth(
   ch: number,
   metrics: TableMetrics,
   nameMaxCh: number,
+  localizeName?: LocalizeName,
 ): number {
   let width = headerWidth(field, measure, metrics);
   for (const row of rows) {
@@ -299,7 +310,7 @@ function measureColumnWidth(
       );
       continue;
     }
-    width = Math.max(width, cellWidth(value, field, row, measure, metrics, labeledFamilyMembers(row)));
+    width = Math.max(width, cellWidth(value, field, row, measure, metrics, labeledFamilyMembers(row), localizeName));
   }
   return finishWidth(field, width, ch, nameMaxCh);
 }
@@ -340,6 +351,7 @@ function cachedCellWidth(
   key: string,
   metricsKey: string,
   familyMembers?: FamilyMember[],
+  localizeName?: LocalizeName,
 ): number {
   let cache = rowWidthCache.get(row);
   if (!cache || cache.key !== key || cache.ch !== ch || cache.metricsKey !== metricsKey) {
@@ -352,7 +364,7 @@ function cachedCellWidth(
     : field.key;
   let width = cache.widths.get(cacheKey);
   if (width === undefined) {
-    width = cellWidth(row[field.key], field, row, measure, metrics, familyMembers);
+    width = cellWidth(row[field.key], field, row, measure, metrics, familyMembers, localizeName);
     cache.widths.set(cacheKey, width);
   }
   return width;
@@ -397,6 +409,7 @@ export function measureColumnWidthsCached(
   metrics: TableMetrics,
   memberFilter?: MemberFilter,
   nameMaxCh = NAME_MAX_CH,
+  localizeName?: LocalizeName,
 ): number[] {
   const metricsKey = JSON.stringify(metrics);
   const familyMembers = new Map<Row, FamilyMember[] | undefined>();
@@ -417,7 +430,7 @@ export function measureColumnWidthsCached(
       }
       width = Math.max(
         width,
-        cachedCellWidth(row, field, measure, ch, metrics, key, metricsKey, familyMembers.get(row)),
+        cachedCellWidth(row, field, measure, ch, metrics, key, metricsKey, familyMembers.get(row), localizeName),
       );
     }
     return finishWidth(field, width, ch, nameMaxCh);

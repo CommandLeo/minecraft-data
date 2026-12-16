@@ -3,9 +3,18 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import zlib from "node:zlib";
 
-import { BLOCK_PROPERTIES, ENTITY_PROPERTIES, ITEM_PROPERTIES, extractAll } from "minecraft-data-extractor";
+import {
+  BLOCK_PROPERTIES,
+  ENTITY_PROPERTIES,
+  ITEM_PROPERTIES,
+  extractAll,
+  extractNames,
+  type ExtractNamesIds,
+  type LanguageNames,
+} from "minecraft-data-extractor";
 
 import { DATASETS, type DatasetName } from "#data/fields.ts";
+import { LOCALES, defaultDefinition } from "#i18n/locales.ts";
 import type { Manifest, ManifestVersion } from "#lib/dataset.ts";
 import {
   buildDatasetFile,
@@ -35,19 +44,24 @@ Usage:
   ${PROGRAM} <command> [options]
 
 Commands:
-  build                   extract a version and update the manifest (a snapshot replaces the previous one)
+  build                   extract versions and update the manifest (a snapshot replaces the previous one)
+  names                   regenerate name maps for stored versions
   list [--json]           list versions in the manifest
   remove <version>        delete a version and its files
   set-latest <version>    make an existing version the default
   help                    show this help
 
 Options:
-  --version <id>         data version (default: ${DEFAULT_DATA_VERSION})
+  --version <ids>        comma-separated versions, or "all" (build default: ${DEFAULT_DATA_VERSION}; names default: all stored)
+  --locale <tags>        comma-separated non-default UI locales for names (default: all registered)
   --cache-dir <dir>      extractor cache (default: $${CACHE_ENV} or .cache)
-  --lang <locale>        block and item names (default: en_us)
   --silent               suppress extractor progress
   --json                 with list, print the manifest as JSON
   --help                 show this help`;
+
+const DEFAULT_UI_LOCALES = LOCALES.filter(entry => entry.locale !== defaultDefinition.locale).map(
+  entry => entry.locale,
+);
 
 interface ManifestEntry {
   dataset: DatasetName;
@@ -62,7 +76,7 @@ const { values, positionals } = parseArgs({
   options: {
     version: { type: "string" },
     "cache-dir": { type: "string", default: defaultCacheDir },
-    lang: { type: "string", default: "en_us" },
+    locale: { type: "string" },
     silent: { type: "boolean", default: false },
     json: { type: "boolean", default: false },
     help: { type: "boolean", default: false },
@@ -87,7 +101,10 @@ function writeManifest(manifest: Manifest): void {
 }
 
 function datasetFiles(version: ManifestVersion): string[] {
-  return Object.values(version.datasets).filter((relative): relative is string => typeof relative === "string");
+  const datasets = Object.values(version.datasets).filter(
+    (relative): relative is string => typeof relative === "string",
+  );
+  return [...datasets, ...Object.values(version.names ?? {})];
 }
 
 function versionSize(version: ManifestVersion): number {
@@ -97,6 +114,71 @@ function versionSize(version: ManifestVersion): number {
     if (fs.existsSync(file)) size += fs.statSync(file).size;
   }
   return size;
+}
+
+function splitList(value: string): string[] {
+  const parts = value.split(",").map(part => part.trim());
+  if (parts.some(part => part === "")) throw new Error(`Invalid list "${value}": empty entry.`);
+  return [...new Set(parts)];
+}
+
+function minecraftLanguage(locale: string): string {
+  return locale.toLowerCase().replaceAll("-", "_");
+}
+
+function selectedLocales(value: string | undefined): string[] {
+  if (value === undefined) return DEFAULT_UI_LOCALES;
+  const locales = splitList(value);
+  for (const locale of locales) {
+    if (!DEFAULT_UI_LOCALES.includes(locale)) {
+      const available = DEFAULT_UI_LOCALES.join(", ") || "(none)";
+      throw new Error(`Unknown name locale "${locale}". Registered non-default locales: ${available}.`);
+    }
+  }
+  return locales;
+}
+
+function writeNamesFile(version: string, locale: string, names: LanguageNames): string {
+  const relative = path.posix.join(version, "names", `${locale}.json`);
+  const target = path.join(outDir, relative);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const json = JSON.stringify(names);
+  fs.writeFileSync(target, json);
+  console.log(
+    `Names ${version} [${locale}]: ${Object.keys(names.blocks).length.toLocaleString()} blocks · ` +
+      `${Object.keys(names.items).length.toLocaleString()} items · ` +
+      `${Object.keys(names.entities).length.toLocaleString()} entities · ${formatBytes(Buffer.byteLength(json))}`,
+  );
+  return relative;
+}
+
+function pruneNameFiles(version: string, locales: readonly string[]): void {
+  const dir = path.join(outDir, version, "names");
+  if (!fs.existsSync(dir)) return;
+  const keep = new Set(locales.map(locale => `${locale}.json`));
+  for (const file of fs.readdirSync(dir)) {
+    if (!keep.has(file)) fs.rmSync(path.join(dir, file), { recursive: true, force: true });
+  }
+  if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+}
+
+async function extractNameFiles(
+  version: string,
+  ids: ExtractNamesIds,
+  locales: readonly string[],
+  cacheDir: string,
+): Promise<Record<string, string>> {
+  if (locales.length === 0) return {};
+  const codes = locales.map(minecraftLanguage);
+  const result = await extractNames({ version, langs: codes, cacheDir, ids, silent: values.silent });
+  const entries: Record<string, string> = {};
+  for (const [index, locale] of locales.entries()) {
+    const code = codes[index]!;
+    const names = result.languages[code];
+    if (!names) throw new Error(`The extractor returned no names for ${locale} (${code}) at ${version}.`);
+    entries[locale] = writeNamesFile(version, locale, names);
+  }
+  return entries;
 }
 
 function pad(text: string, length: number): string {
@@ -147,8 +229,12 @@ function removeVersion(id: string): void {
       fs.rmSync(target, { force: true });
       removed.push(relative);
     }
-    const dir = path.dirname(target);
-    if (dir !== outDir && fs.existsSync(dir) && fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    const outPrefix = `${outDir}${path.sep}`;
+    let dir = path.dirname(target);
+    while (dir !== outDir && dir.startsWith(outPrefix) && fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
+      fs.rmdirSync(dir);
+      dir = path.dirname(dir);
+    }
   }
 
   manifest.versions = manifest.versions.filter(version => version.id !== id);
@@ -188,7 +274,12 @@ async function loadVersionManifest(cacheDir: string): Promise<MinecraftVersionMa
   }
 }
 
-function updateManifest(version: string, entries: ManifestEntry[], versionManifest: MinecraftVersionManifest): void {
+function updateManifest(
+  version: string,
+  entries: ManifestEntry[],
+  versionManifest: MinecraftVersionManifest,
+  names: Record<string, string> = {},
+): void {
   const manifest = readManifest();
   let entry = manifest.versions.find(candidate => candidate.id === version);
   if (!entry) {
@@ -196,6 +287,8 @@ function updateManifest(version: string, entries: ManifestEntry[], versionManife
     manifest.versions.push(entry);
   }
   for (const item of entries) entry.datasets[item.dataset] = item.path;
+  if (Object.keys(names).length > 0) entry.names = names;
+  else delete entry.names;
 
   // Keep Mojang's type and release date in the manifest so the other commands need no network.
   for (const local of manifest.versions) {
@@ -215,18 +308,79 @@ function pruneSnapshots(keep: string): void {
   for (const version of staleSnapshots(readManifest().versions, keep)) removeVersion(version.id);
 }
 
-async function build(): Promise<void> {
+function updateManifestNames(id: string, names: Record<string, string>): void {
+  const manifest = readManifest();
+  const entry = manifest.versions.find(version => version.id === id);
+  if (!entry) throw new Error(`Version ${id} is not listed in ${manifestPath}.`);
+  entry.names = { ...entry.names, ...names };
+  writeManifest(manifest);
+}
+
+function manifestVersion(id: string): ManifestVersion {
+  const manifest = readManifest();
+  const entry = manifest.versions.find(version => version.id === id);
+  if (!entry) {
+    const available = manifest.versions.map(version => version.id).join(", ") || "(none)";
+    throw new Error(`Version ${id} is not listed in ${manifestPath}. Stored versions: ${available}.`);
+  }
+  return entry;
+}
+
+function storedVersions(value: string | undefined): ManifestVersion[] {
+  const manifest = readManifest();
+  if (value === undefined) return manifest.versions;
+  const tokens = splitList(value);
+  if (tokens.length === 1 && tokens[0] === "all") return manifest.versions;
+  if (tokens.includes("all")) throw new Error('"all" must be used alone.');
+  return tokens.map(manifestVersion);
+}
+
+function storedIds(version: ManifestVersion): Record<DatasetName, string[]> {
+  const ids: Record<DatasetName, string[]> = { blocks: [], items: [], entities: [] };
+  for (const dataset of ["blocks", "items", "entities"] as const) {
+    const relative = version.datasets[dataset];
+    if (!relative) {
+      throw new Error(
+        `Version ${version.id} has no ${dataset} dataset. Run "bun run data build --version ${version.id}" first.`,
+      );
+    }
+    const file = path.join(outDir, relative);
+    if (!fs.existsSync(file)) {
+      throw new Error(`Missing ${relative}. Run "bun run data build --version ${version.id}" first.`);
+    }
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { rows?: Array<{ id?: unknown }> };
+    ids[dataset] = (parsed.rows ?? []).map(row => row.id).filter((id): id is string => typeof id === "string");
+  }
+  return ids;
+}
+
+async function generateNames(): Promise<void> {
   const cacheDir = resolve(values["cache-dir"]!);
-  const versionManifest = await loadVersionManifest(cacheDir);
-  const requested = values.version ?? DEFAULT_DATA_VERSION;
-  const resolvedVersion = resolveVersionInput(requested, versionManifest);
-  if (!resolvedVersion) throw new Error(`Unknown Minecraft version ${requested}. Check ${VERSION_MANIFEST_URL}.`);
+  const locales = selectedLocales(values.locale);
+  const versions = storedVersions(values.version);
+  if (versions.length === 0) throw new Error(`No versions in ${manifestPath}. Run "bun run data build" first.`);
+  if (locales.length === 0) {
+    console.log("No non-default UI locales registered; nothing to generate.");
+    return;
+  }
+  for (const version of versions) {
+    // Version metadata is written after each version, so the loop stays sequential.
+    // oxlint-disable-next-line no-await-in-loop
+    const entries = await extractNameFiles(version.id, storedIds(version), locales, cacheDir);
+    updateManifestNames(version.id, entries);
+  }
+}
+
+async function buildVersion(
+  resolvedVersion: string,
+  versionManifest: MinecraftVersionManifest,
+  cacheDir: string,
+): Promise<void> {
   console.log(`Extracting Minecraft ${resolvedVersion} (cache: ${cacheDir})`);
 
   const result = await extractAll({
     version: resolvedVersion,
     cacheDir,
-    lang: values.lang,
     silent: values.silent,
   });
   const version = result.version;
@@ -234,6 +388,7 @@ async function build(): Promise<void> {
   const { blocks, items, entities, mapColors } = result.data;
   const datasets = { blocks, items, entities } as const;
   const manifestEntries: ManifestEntry[] = [];
+  const ids: Record<DatasetName, string[]> = { blocks: [], items: [], entities: [] };
 
   for (const dataset of ["blocks", "items", "entities"] as const) {
     const rows = datasets[dataset] as unknown as Record<string, unknown>[];
@@ -265,6 +420,7 @@ async function build(): Promise<void> {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, json);
     manifestEntries.push({ dataset, path: relative });
+    ids[dataset] = rows.map(row => row.id).filter((id): id is string => typeof id === "string");
 
     const brotliSize = zlib.brotliCompressSync(json, {
       params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
@@ -279,9 +435,39 @@ async function build(): Promise<void> {
     );
   }
 
-  updateManifest(version, manifestEntries, versionManifest);
-  if (versionManifest.versions.find(candidate => candidate.id === version)?.type === "snapshot")
-    pruneSnapshots(version);
+  const names = await extractNameFiles(version, ids, DEFAULT_UI_LOCALES, cacheDir);
+  pruneNameFiles(version, DEFAULT_UI_LOCALES);
+  updateManifest(version, manifestEntries, versionManifest, names);
+}
+
+async function build(): Promise<void> {
+  const cacheDir = resolve(values["cache-dir"]!);
+  const versionManifest = await loadVersionManifest(cacheDir);
+  const tokens = splitList(values.version ?? DEFAULT_DATA_VERSION);
+  let versions: string[];
+  if (tokens.length === 1 && tokens[0] === "all") {
+    versions = readManifest().versions.map(version => version.id);
+    if (versions.length === 0) throw new Error(`No versions in ${manifestPath}. Pass --version <id>.`);
+  } else {
+    if (tokens.includes("all")) throw new Error('"all" must be used alone.');
+    versions = tokens.map(token => {
+      const resolved = resolveVersionInput(token, versionManifest);
+      if (!resolved) throw new Error(`Unknown Minecraft version ${token}. Check ${VERSION_MANIFEST_URL}.`);
+      return resolved;
+    });
+  }
+  versions = [...new Set(versions)];
+
+  let lastSnapshot: string | undefined;
+  for (const resolvedVersion of versions) {
+    // Extractions share the cache and manifest, and snapshots are pruned once after the batch.
+    // oxlint-disable-next-line no-await-in-loop
+    await buildVersion(resolvedVersion, versionManifest, cacheDir);
+    if (versionManifest.versions.find(candidate => candidate.id === resolvedVersion)?.type === "snapshot") {
+      lastSnapshot = resolvedVersion;
+    }
+  }
+  if (lastSnapshot) pruneSnapshots(lastSnapshot);
 }
 
 function formatBytes(bytes: number): string {
@@ -309,6 +495,9 @@ if (values.help || command === "help" || command === undefined) {
 } else if (command === "build") {
   rejectArgument(command, argument);
   await build();
+} else if (command === "names") {
+  rejectArgument(command, argument);
+  await generateNames();
 } else if (command === "list") {
   rejectArgument(command, argument);
   listVersions();

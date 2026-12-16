@@ -1,7 +1,9 @@
 import { DEFAULT_COLUMNS, fallbackLabel, getFieldMeta, type DatasetName } from "#data/fields.ts";
 import { t } from "#i18n/core.ts";
+import { defaultDefinition } from "#i18n/locales.ts";
 import type { Dataset, EmojiSets, FieldInfo, Row } from "#lib/data-types.ts";
 import { facetLeaves } from "#lib/facets.ts";
+import type { NameMaps } from "#lib/names.ts";
 import type { ValueKind } from "#lib/query/types.ts";
 import { indexBlockTags } from "#lib/tags.ts";
 
@@ -11,6 +13,8 @@ export interface ManifestVersion {
   type?: "release" | "snapshot" | "old_beta" | "old_alpha";
   released?: string;
   datasets: Partial<Record<DatasetName, string>>;
+  /** UI locale to its name-map file, relative to the data directory. */
+  names?: Record<string, string>;
 }
 
 export interface Manifest {
@@ -44,7 +48,10 @@ const EMOJI_BASE = `${BASE}emojis/`;
 const manifestCache: { promise: Promise<Manifest> | null } = { promise: null };
 const DATASET_CACHE_LIMIT = 4;
 const datasetCache = new Map<string, Promise<Dataset>>();
+const namesCache = new Map<string, Promise<NameMaps | null>>();
+const resolvedNames = new Map<string, NameMaps | null>();
 const emojiCache: { promise: Promise<EmojiSets> | null } = { promise: null };
+let activeDatasetVersion: string | null = null;
 
 function dataUrl(path: string): string {
   return `${BASE}data/${path}`;
@@ -70,7 +77,7 @@ function fetchEmojiManifest(url: string): Promise<EmojiManifest> {
 }
 
 /** The universal block, item and entity emoji maps, shared by every data version. */
-function loadEmojis(): Promise<EmojiSets> {
+export function loadEmojis(): Promise<EmojiSets> {
   if (!emojiCache.promise) {
     emojiCache.promise = Promise.all([
       fetchEmojiManifest(`${EMOJI_BASE}manifest.json`),
@@ -100,6 +107,51 @@ export function loadManifest(): Promise<Manifest> {
   return manifestCache.promise;
 }
 
+/** The name maps for a version and UI locale; English, absent entries and failed loads return null. */
+export function loadNames(version: string, locale: string): Promise<NameMaps | null> {
+  if (locale === defaultDefinition.locale) return Promise.resolve(null);
+  const key = `${version}:${locale}`;
+  let promise = namesCache.get(key);
+  if (promise) return promise;
+
+  promise = fetchNames(version, locale)
+    .catch(error => {
+      console.error(`Could not load names for ${version} (${locale}):`, error);
+      namesCache.delete(key);
+      return null;
+    })
+    .then(names => {
+      resolvedNames.set(key, names);
+      return names;
+    });
+  namesCache.set(key, promise);
+  return promise;
+}
+
+/** Resolved name maps for synchronous reads; undefined while the load is still pending. */
+export function loadedNames(version: string, locale: string): NameMaps | null | undefined {
+  return resolvedNames.get(`${version}:${locale}`);
+}
+
+/** Remembers the open data version so a language switch can load its names before activating. */
+export function setActiveDatasetVersion(version: string): void {
+  activeDatasetVersion = version;
+}
+
+/** Loads names for the open version before a locale switch; English and missing versions do nothing. */
+export async function preloadActiveNames(locale: string): Promise<void> {
+  if (activeDatasetVersion) await loadNames(activeDatasetVersion, locale);
+}
+
+async function fetchNames(version: string, locale: string): Promise<NameMaps | null> {
+  const manifest = await loadManifest();
+  const relative = manifest.versions.find(entry => entry.id === version)?.names?.[locale];
+  if (!relative) return null;
+  const response = await fetch(dataUrl(relative));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as NameMaps;
+}
+
 export function loadDataset(version: string, name: DatasetName, path: string): Promise<Dataset> {
   const key = `${version}:${name}`;
   let promise = datasetCache.get(key);
@@ -124,6 +176,8 @@ export function loadDataset(version: string, name: DatasetName, path: string): P
 }
 
 async function fetchDataset(version: string, name: DatasetName, path: string): Promise<Dataset> {
+  // Emoji manifests are shared by every dataset; overlap them with the dataset download.
+  const emojiPromise = loadEmojis();
   const response = await fetch(dataUrl(path));
   if (!response.ok) throw new Error(t("error.datasetLoad", { dataset: name, version, status: response.status }));
   const file = (await response.json()) as DatasetFile;
@@ -133,7 +187,7 @@ async function fetchDataset(version: string, name: DatasetName, path: string): P
 
   const fields = file.fields.map(field => toFieldInfo(name, field, file.rows)).toSorted(compareFieldOrder);
   const nullable = file.fields.filter(field => field.nullable);
-  const emojiSets = await loadEmojis();
+  const emojiSets = await emojiPromise;
   const emojis = emojiSets[name];
 
   const rows: Row[] = file.rows.map((raw, index) => {

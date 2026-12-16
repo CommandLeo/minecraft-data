@@ -13,6 +13,7 @@ import {
   type MapColors,
 } from "#components/CellParts.tsx";
 import { MemberList } from "#components/MemberList.tsx";
+import { useNameLookup } from "#components/NameMapsContext.tsx";
 import { PlacementConditions } from "#components/PlacementConditions.tsx";
 import { useEmojis } from "#components/TagBlocksContext.tsx";
 import { formatNumber } from "#i18n/core.ts";
@@ -21,6 +22,7 @@ import { cellFillClass, valueBadge } from "#lib/cell-fill.ts";
 import { buildConditionalRows, groupConditionalRows } from "#lib/conditional.ts";
 import type { FamilyInfo, FieldInfo } from "#lib/data-types.ts";
 import { hasSelectedFacet } from "#lib/facets.ts";
+import { localizedName } from "#lib/names.ts";
 import { isRangeValue, rangeLabel } from "#lib/range.ts";
 
 // Memoized: enabling columns or re-measuring widths leaves every existing cell's props
@@ -49,6 +51,7 @@ export const CellValue = memo(function CellValue({
   valueWidth?: number;
 }) {
   const { t } = useI18n();
+  const { dataset, names } = useNameLookup();
   if (value === null || value === undefined) {
     if (value === null && field.key === "placementConditions")
       return <span className="cell-missing">{t("common.unknown")}</span>;
@@ -98,6 +101,7 @@ export const CellValue = memo(function CellValue({
   }
 
   if (field.key === "name") {
+    const label = rowId ? localizedName(dataset, rowId, names, String(value)) : String(value);
     return (
       <span className={`cell-name${field.emoji ? " has-emoji" : ""}`}>
         {field.emoji &&
@@ -106,7 +110,7 @@ export const CellValue = memo(function CellValue({
           ) : (
             <BlockEmoji src={rowId ? emojis[rowId] : undefined} />
           ))}
-        {String(value)}
+        {label}
         {family && <FamilyInfoTrigger family={family} />}
       </span>
     );
